@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>编辑我们的回忆</title><link rel="stylesheet" href="style.css"></head><body><header class="topbar"><a class="brand" href="/"><span class="brand-icon">🌻</span><span>我们的世界<small>一个只属于我们的像素小镇</small></span></a><a class="small-link" href="/">返回小镇</a></header><main class="page-wrap"><div id="page-content"></div></main><script src="app.js"></script><script>
+document.getElementById('page-content').innerHTML=pageHeader('编辑我们的回忆','云端备份与本地回忆迁移','OUR MEMORY KEEPER','✎')+`<section class="form-panel open"><p>先导出本地备份，再迁移。迁移不会清除本地数据，也不会覆盖已有云端记录。</p><div class="form-actions"><button class="btn" id="local">导出本地备份</button><button class="btn" id="migrate">迁移本地回忆</button><button class="btn" id="export">导出云端备份</button><label class="btn secondary">导入 JSON<input type="file" id="import-file" accept="application/json" hidden></label></div><p id="status"></p></section>`;
+function download(data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='our-little-world-backup.json';a.click();URL.revokeObjectURL(a.href)}
+function local(){const raw=localStorage.getItem(STORE_KEY);if(!raw)throw Error('没有已保存的本地回忆');return JSON.parse(raw)}
+async function migrate(data){const types=['daily','history','cinema','treasure','future'];if(!types.every(t=>Array.isArray(data[t])))throw Error('备份格式不正确');let n=0;for(const t of types)for(const item of data[t]){await cloud(t,'import',item);document.getElementById('status').textContent='已处理 '+(++n)+' 条';}alert('迁移完成，请检查各页面。')}
+document.getElementById('local').onclick=()=>{try{download(local())}catch(e){fail(e)}};
+document.getElementById('migrate').onclick=async()=>{try{await migrate(local())}catch(e){fail(e)}};
+document.getElementById('export').onclick=async()=>{try{download(await loadData())}catch(e){fail(e)}};
+document.getElementById('import-file').onchange=async e=>{try{await migrate(JSON.parse(await e.target.files[0].text()))}catch(err){fail(err)}e.target.value=''};
+</script></body></html>
