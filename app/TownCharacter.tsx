@@ -14,6 +14,7 @@ type Building = {
     name: string;
 };
 
+// 键盘移动方向
 const directions: Record<string, Point> = {
     w: { x: 0, y: -1 },
     arrowup: { x: 0, y: -1 },
@@ -55,20 +56,138 @@ export default function TownCharacter() {
         let walkingTime = 0;
         let facing = 1;
 
+        // =========================
+        // 游戏参数
+        // =========================
+
         // 人物移动速度
         const speed = 145;
 
         // 建筑互动距离
         const interactionDistance = 32;
 
+        // 人物脚下碰撞半径
+        const collisionRadius = 5;
+
+        // =========================
+        // 加载地图碰撞数据
+        // =========================
+
+        let collisionData: ImageData | null = null;
+        let initialized = false;
+        let disposed = false;
+
+        const collisionImage = new Image();
+
+        collisionImage.onload = () => {
+            if (disposed) return;
+
+            const canvas = document.createElement("canvas");
+
+            canvas.width = collisionImage.naturalWidth;
+            canvas.height = collisionImage.naturalHeight;
+
+            const ctx = canvas.getContext("2d");
+
+            if (!ctx) return;
+
+            ctx.drawImage(collisionImage, 0, 0);
+
+            collisionData = ctx.getImageData(
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+        };
+
+        collisionImage.onerror = () => {
+            console.error("无法加载地图碰撞数据");
+        };
+
+        collisionImage.src = "/pixel/town.png";
+
+        // =========================
+        // 判断地图障碍物
+        // =========================
+
+        const isBlocked = (p: Point): boolean => {
+            if (!collisionData) return true;
+
+            if (
+                p.x < 0 ||
+                p.x >= 1 ||
+                p.y < 0 ||
+                p.y >= 1
+            ) {
+                return true;
+            }
+
+            const { width, height, data } = collisionData;
+
+            const x = Math.floor(p.x * width);
+            const y = Math.floor(p.y * height);
+
+            const index = (y * width + x) * 4;
+
+            const r = data[index];
+            const g = data[index + 1];
+            const b = data[index + 2];
+
+            // 判断蓝色水域
+            const isWater =
+                b > 140 &&
+                b > r + 25 &&
+                b > g + 8;
+
+            // 禁止进入顶部天空
+            const isSky = p.y < 28 / 176;
+
+            return isWater || isSky;
+        };
+
+        // 检查人物脚下是否可以行走
+        const canWalk = (p: Point): boolean => {
+            const rx =
+                collisionRadius / (map.clientWidth || 1);
+
+            const ry =
+                2 / (map.clientHeight || 1);
+
+            return (
+                !isBlocked(p) &&
+                !isBlocked({
+                    x: p.x - rx,
+                    y: p.y,
+                }) &&
+                !isBlocked({
+                    x: p.x + rx,
+                    y: p.y,
+                }) &&
+                !isBlocked({
+                    x: p.x,
+                    y: p.y - ry,
+                }) &&
+                !isBlocked({
+                    x: p.x,
+                    y: p.y + ry,
+                })
+            );
+        };
+
+        // =========================
         // 恢复人物上次的位置
+        // =========================
+
         try {
-            const saved = sessionStorage.getItem("town-position");
+            const saved =
+                sessionStorage.getItem("town-position");
 
             if (saved) {
                 const parsed = JSON.parse(saved);
 
                 if (
+                    parsed &&
                     Number.isFinite(parsed.x) &&
                     Number.isFinite(parsed.y)
                 ) {
@@ -91,7 +210,10 @@ export default function TownCharacter() {
             }
         };
 
-        // 限制人物在地图范围内
+        // =========================
+        // 地图边界限制
+        // =========================
+
         const clamp = (p: Point): Point => {
             const w = map.clientWidth || 1;
             const h = map.clientHeight || 1;
@@ -107,51 +229,76 @@ export default function TownCharacter() {
             );
 
             return {
-                x: Math.max(mx, Math.min(1 - mx, p.x)),
-                y: Math.max(my, Math.min(0.99, p.y)),
+                x: Math.max(
+                    mx,
+                    Math.min(1 - mx, p.x)
+                ),
+
+                y: Math.max(
+                    my,
+                    Math.min(0.99, p.y)
+                ),
             };
         };
 
-        // 判断人物是否靠近建筑
+        // =========================
+        // 建筑接近检测
+        // =========================
+
         const detectBuilding = () => {
             const mapRect = map.getBoundingClientRect();
 
             const playerX =
-                mapRect.left + position.x * map.clientWidth;
+                mapRect.left +
+                position.x * map.clientWidth;
 
             const playerY =
-                mapRect.top + position.y * map.clientHeight;
+                mapRect.top +
+                position.y * map.clientHeight;
 
             let closest: HTMLAnchorElement | null = null;
             let minDistance = Infinity;
 
             for (const building of buildings) {
-                const rect = building.getBoundingClientRect();
+                const rect =
+                    building.getBoundingClientRect();
 
-                // 使用未放大前的尺寸计算距离
                 const scale =
-                    building === activeBuilding ? 1.15 : 1;
+                    building === activeBuilding
+                        ? 1.15
+                        : 1;
 
                 const width = rect.width / scale;
                 const height = rect.height / scale;
 
-                const centerX = rect.left + rect.width / 2;
-                const centerY = rect.top + rect.height / 2;
+                const centerX =
+                    rect.left + rect.width / 2;
+
+                const centerY =
+                    rect.top + rect.height / 2;
 
                 const dx = Math.max(
-                    Math.abs(playerX - centerX) - width / 2,
+                    Math.abs(playerX - centerX) -
+                        width / 2,
                     0
                 );
 
                 const dy = Math.max(
-                    Math.abs(playerY - centerY) - height / 2,
+                    Math.abs(playerY - centerY) -
+                        height / 2,
                     0
                 );
 
                 const distance = Math.hypot(dx, dy);
 
+                // 增加少量退出距离，避免建筑反复闪烁
+                const limit =
+                    building === activeBuilding
+                        ? interactionDistance + 8
+                        : interactionDistance;
+
                 if (
-                    distance <= interactionDistance &&
+                    distance <= limit &&
                     distance < minDistance
                 ) {
                     minDistance = distance;
@@ -159,7 +306,6 @@ export default function TownCharacter() {
                 }
             }
 
-            // 建筑没有变化时不重复更新
             if (closest === activeBuilding) return;
 
             activeBuilding?.classList.remove(
@@ -175,6 +321,7 @@ export default function TownCharacter() {
 
                 setNearby({
                     href: activeBuilding.href,
+
                     name:
                         activeBuilding.querySelector("b")
                             ?.textContent || "建筑",
@@ -184,14 +331,16 @@ export default function TownCharacter() {
             }
         };
 
-        // 判断是否正在使用输入框或其他控件
+        // =========================
+        // 键盘控制
+        // =========================
+
         const editable = (e: KeyboardEvent) =>
             e.target instanceof Element &&
             !!e.target.closest(
                 'input, textarea, select, [contenteditable="true"], button, a'
             );
 
-        // 键盘按下
         const down = (e: KeyboardEvent) => {
             const k = e.key.toLowerCase();
 
@@ -204,7 +353,7 @@ export default function TownCharacter() {
                 return;
             }
 
-            // 按 Enter 进入附近建筑
+            // 按 Enter 进入建筑
             if (k === "enter" && activeBuilding) {
                 e.preventDefault();
 
@@ -224,22 +373,26 @@ export default function TownCharacter() {
             e.preventDefault();
 
             keys.add(k);
+
             target = null;
         };
 
-        // 键盘松开
         const up = (e: KeyboardEvent) => {
             keys.delete(e.key.toLowerCase());
         };
 
-        // 浏览器失去焦点
         const blur = () => {
             keys.clear();
+
             target = null;
+
             savePosition();
         };
 
-        // 鼠标及手机触摸移动
+        // =========================
+        // 手机及鼠标点击移动
+        // =========================
+
         const click = (e: MouseEvent) => {
             if (
                 e.target instanceof Element &&
@@ -251,19 +404,52 @@ export default function TownCharacter() {
 
             const r = map.getBoundingClientRect();
 
-            target = clamp({
+            const destination = clamp({
                 x: (e.clientX - r.left) / r.width,
                 y: (e.clientY - r.top) / r.height,
             });
+
+            // 点击水面时不移动
+            if (canWalk(destination)) {
+                target = destination;
+            } else {
+                target = null;
+            }
         };
 
+        // =========================
         // 人物移动和动画循环
+        // =========================
+
         const tick = (now: number) => {
             const dt = previous
-                ? Math.min((now - previous) / 1000, 0.05)
+                ? Math.min(
+                      (now - previous) / 1000,
+                      0.05
+                  )
                 : 0;
 
             previous = now;
+
+            // 等待地图加载完成
+            if (!collisionData) {
+                frame = requestAnimationFrame(tick);
+                return;
+            }
+
+            // 检查初始位置是否安全
+            if (!initialized) {
+                position = clamp(position);
+
+                if (!canWalk(position)) {
+                    position = clamp({
+                        x: 0.5,
+                        y: 0.78,
+                    });
+                }
+
+                initialized = true;
+            }
 
             const w = map.clientWidth || 1;
             const h = map.clientHeight || 1;
@@ -293,20 +479,64 @@ export default function TownCharacter() {
                     ? Math.min(step, distance)
                     : step;
 
-                position = clamp({
-                    x:
-                        position.x +
-                        (dx / distance) * travel / w,
+                // 将移动拆成小步，避免穿过障碍物
+                const steps = Math.max(
+                    1,
+                    Math.ceil(travel / 2)
+                );
 
-                    y:
-                        position.y +
-                        (dy / distance) * travel / h,
-                });
+                const moveX =
+                    (dx / distance) * travel / w / steps;
 
-                if (target && distance <= step) {
+                const moveY =
+                    (dy / distance) * travel / h / steps;
+
+                for (let i = 0; i < steps; i++) {
+                    // 水平方向碰撞检测
+                    const nextX = clamp({
+                        x: position.x + moveX,
+                        y: position.y,
+                    });
+
+                    if (canWalk(nextX)) {
+                        position = nextX;
+                    }
+
+                    // 垂直方向碰撞检测
+                    const nextY = clamp({
+                        x: position.x,
+                        y: position.y + moveY,
+                    });
+
+                    if (canWalk(nextY)) {
+                        position = nextY;
+                    }
+                }
+
+                // 到达目标后停止
+                if (
+                    target &&
+                    Math.hypot(
+                        (target.x - position.x) * w,
+                        (target.y - position.y) * h
+                    ) < 0.5
+                ) {
                     target = null;
                 }
 
+                // 遇到障碍物后停止自动移动
+                if (
+                    target &&
+                    dt > 0 &&
+                    Math.hypot(
+                        (position.x - before.x) * w,
+                        (position.y - before.y) * h
+                    ) < 0.001
+                ) {
+                    target = null;
+                }
+
+                // 更新人物朝向
                 if (Math.abs(dx) > 0.1) {
                     facing = dx < 0 ? -1 : 1;
                 }
@@ -316,6 +546,7 @@ export default function TownCharacter() {
 
             position = clamp(position);
 
+            // 判断人物是否正在移动
             const moving =
                 Math.hypot(
                     (position.x - before.x) * w,
@@ -328,6 +559,7 @@ export default function TownCharacter() {
 
             // 更新人物位置
             el.style.left = `${position.x * 100}%`;
+
             el.style.top = `${position.y * 100}%`;
 
             el.style.setProperty(
@@ -342,24 +574,39 @@ export default function TownCharacter() {
                     ? "walk"
                     : "idle";
 
-            // 检查附近的建筑
+            // 检查附近建筑
             detectBuilding();
 
             frame = requestAnimationFrame(tick);
         };
 
+        // =========================
         // 注册事件
+        // =========================
+
         window.addEventListener("keydown", down);
         window.addEventListener("keyup", up);
         window.addEventListener("blur", blur);
-        window.addEventListener("pagehide", savePosition);
+
+        window.addEventListener(
+            "pagehide",
+            savePosition
+        );
 
         map.addEventListener("click", click);
 
         frame = requestAnimationFrame(tick);
 
+        // =========================
         // 清理事件
+        // =========================
+
         return () => {
+            disposed = true;
+
+            collisionImage.onload = null;
+            collisionImage.onerror = null;
+
             cancelAnimationFrame(frame);
 
             window.removeEventListener("keydown", down);
@@ -390,6 +637,7 @@ export default function TownCharacter() {
                 aria-hidden="true"
             >
                 <span className={styles.shadow} />
+
                 <span className={styles.sprite} />
             </div>
 
