@@ -3,7 +3,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import styles from "./TownCharacter.module.css";
-import Fishing from "./Fishing";
 
 type Point = {
     x: number;
@@ -37,13 +36,8 @@ export default function TownCharacter() {
 
     const actor = useRef<HTMLDivElement>(null);
 
-    const fishingActive = useRef(false);
-
     const [nearby, setNearby] =
         useState<Building | null>(null);
-
-    const [fishingSpot, setFishingSpot] =
-        useState<Point | null>(null);
 
     useEffect(() => {
 
@@ -52,11 +46,14 @@ export default function TownCharacter() {
 
         if (!el || !map) return;
 
+        // 获取地图建筑
+
         const buildings = Array.from(
             map.querySelectorAll<HTMLAnchorElement>("a.place")
         );
 
-        // 获取地图上的独立树木元素
+        // 获取地图上的树木元素
+
         const trees = Array.from(
             map.querySelectorAll<HTMLElement>(
                 ".tree, [data-collision='tree']"
@@ -74,8 +71,6 @@ export default function TownCharacter() {
 
         let activeBuilding: HTMLAnchorElement | null = null;
 
-        let lastFishingSpot: Point | null = null;
-
         let frame = 0;
         let previous = 0;
         let walkingTime = 0;
@@ -85,15 +80,16 @@ export default function TownCharacter() {
         // 游戏参数
         // =========================
 
+        // 人物移动速度
         const speed = 145;
 
+        // 建筑互动距离
         const interactionDistance = 32;
 
+        // 人物碰撞半径
         const collisionRadius = 5;
 
-        const fishingDistance = 35;
-
-        // 树木额外碰撞距离
+        // 树木额外碰撞范围
         const treePadding = 3;
 
         // =========================
@@ -168,7 +164,7 @@ export default function TownCharacter() {
         };
 
         // =========================
-        // 判断是否为水面
+        // 水域碰撞检测
         // =========================
 
         const isWater = (p: Point): boolean => {
@@ -203,6 +199,7 @@ export default function TownCharacter() {
             const { r, g, b } = pixel;
 
             // 深绿色树叶
+
             const isTreeLeaf =
                 g > r + 20 &&
                 g > b + 20 &&
@@ -210,6 +207,7 @@ export default function TownCharacter() {
                 g < 180;
 
             // 深棕色树干
+
             const isTreeTrunk =
                 r > g + 15 &&
                 g > b + 10 &&
@@ -243,6 +241,7 @@ export default function TownCharacter() {
                 const rect = tree.getBoundingClientRect();
 
                 // 忽略隐藏的树木
+
                 if (
                     rect.width === 0 ||
                     rect.height === 0
@@ -284,6 +283,7 @@ export default function TownCharacter() {
             if (!collisionData) return true;
 
             // 地图边界
+
             if (
                 p.x < 0 ||
                 p.x >= 1 ||
@@ -293,16 +293,20 @@ export default function TownCharacter() {
                 return true;
             }
 
-            // 天空碰撞
+            // 禁止进入天空
+
             const isSky = p.y < 28 / 176;
 
-            // 水域碰撞
+            // 禁止进入水域
+
             const blockedWater = isWater(p);
 
-            // 地图图片中的树木
+            // 禁止穿过地图中的树木
+
             const blockedTreePixel = isTreePixel(p);
 
-            // CSS 添加的树木
+            // 禁止穿过 CSS 树木
+
             const blockedTreeElement = isTreeElement(p);
 
             return (
@@ -314,7 +318,7 @@ export default function TownCharacter() {
         };
 
         // =========================
-        // 判断是否可以行走
+        // 九点碰撞检测
         // =========================
 
         const canWalk = (p: Point): boolean => {
@@ -325,7 +329,6 @@ export default function TownCharacter() {
             const ry =
                 2 / (map.clientHeight || 1);
 
-            // 检测人物脚下及周围位置
             const points: Point[] = [
 
                 p,
@@ -522,6 +525,8 @@ export default function TownCharacter() {
 
                 const distance = Math.hypot(dx, dy);
 
+                // 防止建筑反复放大和缩小
+
                 const limit =
                     building === activeBuilding
                         ? interactionDistance + 8
@@ -533,6 +538,7 @@ export default function TownCharacter() {
                 ) {
 
                     minDistance = distance;
+
                     closest = building;
                 }
             }
@@ -567,110 +573,6 @@ export default function TownCharacter() {
         };
 
         // =========================
-        // 寻找附近的钓鱼位置
-        // =========================
-
-        const findFishingSpot = (): Point | null => {
-
-            if (!collisionData) return null;
-
-            const w = map.clientWidth || 1;
-            const h = map.clientHeight || 1;
-
-            for (
-                let distance = 8;
-                distance <= fishingDistance;
-                distance += 3
-            ) {
-
-                for (
-                    let angle = 0;
-                    angle < 360;
-                    angle += 15
-                ) {
-
-                    const radians =
-                        angle * Math.PI / 180;
-
-                    const p: Point = {
-
-                        x:
-                            position.x +
-                            Math.cos(radians) *
-                            distance / w,
-
-                        y:
-                            position.y +
-                            Math.sin(radians) *
-                            distance / h,
-                    };
-
-                    // 鱼漂不能出现在树木上
-                    if (
-                        isWater(p) &&
-                        !isTreeElement(p)
-                    ) {
-
-                        const cast: Point = {
-
-                            x:
-                                p.x +
-                                Math.cos(radians) *
-                                12 / w,
-
-                            y:
-                                p.y +
-                                Math.sin(radians) *
-                                12 / h,
-                        };
-
-                        return (
-                            isWater(cast) &&
-                            !isTreeElement(cast)
-                        )
-                            ? cast
-                            : p;
-                    }
-                }
-            }
-
-            return null;
-        };
-
-        // =========================
-        // 检测钓鱼互动
-        // =========================
-
-        const detectFishingSpot = () => {
-
-            // 建筑互动优先
-            const spot = activeBuilding
-                ? null
-                : findFishingSpot();
-
-            const changed =
-
-                Boolean(spot) !==
-                Boolean(lastFishingSpot) ||
-
-                (
-                    spot &&
-                    lastFishingSpot &&
-                    Math.hypot(
-                        spot.x - lastFishingSpot.x,
-                        spot.y - lastFishingSpot.y
-                    ) > 0.005
-                );
-
-            if (changed) {
-
-                lastFishingSpot = spot;
-
-                setFishingSpot(spot);
-            }
-        };
-
-        // =========================
         // 判断是否正在使用输入框
         // =========================
 
@@ -699,21 +601,8 @@ export default function TownCharacter() {
                 return;
             }
 
-            // 钓鱼期间禁止移动
-            if (fishingActive.current) {
+            // 按 Enter 进入建筑
 
-                if (directions[k]) {
-                    e.preventDefault();
-                }
-
-                keys.clear();
-
-                target = null;
-
-                return;
-            }
-
-            // Enter 进入建筑
             if (k === "enter" && activeBuilding) {
 
                 e.preventDefault();
@@ -729,6 +618,8 @@ export default function TownCharacter() {
 
                 return;
             }
+
+            // WASD 和方向键移动
 
             if (!directions[k]) return;
 
@@ -781,10 +672,6 @@ export default function TownCharacter() {
                 return;
             }
 
-            if (fishingActive.current) {
-                return;
-            }
-
             const r = map.getBoundingClientRect();
 
             const destination = clamp({
@@ -799,6 +686,7 @@ export default function TownCharacter() {
             });
 
             // 禁止点击水面或树木移动
+
             if (canWalk(destination)) {
 
                 target = destination;
@@ -806,24 +694,6 @@ export default function TownCharacter() {
             } else {
 
                 target = null;
-            }
-        };
-
-        // =========================
-        // 钓鱼期间禁止进入建筑
-        // =========================
-
-        const guardBuildingClick = (e: MouseEvent) => {
-
-            if (
-                fishingActive.current &&
-                e.target instanceof Element &&
-                e.target.closest("a.place")
-            ) {
-
-                e.preventDefault();
-
-                e.stopPropagation();
             }
         };
 
@@ -843,6 +713,7 @@ export default function TownCharacter() {
             previous = now;
 
             // 等待地图加载完成
+
             if (!collisionData) {
 
                 frame = requestAnimationFrame(tick);
@@ -851,6 +722,7 @@ export default function TownCharacter() {
             }
 
             // 检查人物初始位置
+
             if (!initialized) {
 
                 const safe = findSafePosition();
@@ -867,66 +739,41 @@ export default function TownCharacter() {
                 initialized = true;
             }
 
-            // =========================
-            // 钓鱼状态
-            // =========================
-
-            if (fishingActive.current) {
-
-                keys.clear();
-
-                target = null;
-
-                // 人物面向水面
-                if (lastFishingSpot) {
-
-                    const dx =
-                        lastFishingSpot.x - position.x;
-
-                    if (Math.abs(dx) > 0.001) {
-
-                        facing = dx < 0 ? -1 : 1;
-
-                        el.style.setProperty(
-                            "--facing",
-                            String(facing)
-                        );
-                    }
-                }
-
-                el.dataset.frame = "idle";
-
-                frame = requestAnimationFrame(tick);
-
-                return;
-            }
-
-            // =========================
-            // 普通移动状态
-            // =========================
-
             const w = map.clientWidth || 1;
+
             const h = map.clientHeight || 1;
 
             position = clamp(position);
 
-            // 防止窗口大小改变后人物进入障碍物
+            // 防止窗口大小改变后进入障碍物
+
             if (!canWalk(position)) {
 
                 const safe = findSafePosition();
 
-                if (safe) {
+                if (!safe) {
 
-                    position = safe;
+                    keys.clear();
 
                     target = null;
 
-                    keys.clear();
+                    frame = requestAnimationFrame(tick);
+
+                    return;
                 }
+
+                position = safe;
+
+                target = null;
+
+                keys.clear();
             }
 
             let dx = 0;
+
             let dy = 0;
+
+            // 键盘移动方向
 
             for (const k of keys) {
 
@@ -934,6 +781,8 @@ export default function TownCharacter() {
 
                 dy += directions[k].y;
             }
+
+            // 鼠标及手机点击移动
 
             if (keys.size) {
 
@@ -959,7 +808,7 @@ export default function TownCharacter() {
                     : step;
 
                 // 拆分移动步长
-                // 防止人物穿过树木或水面
+                // 防止穿过树木或水面
 
                 const steps = Math.max(
                     1,
@@ -976,7 +825,7 @@ export default function TownCharacter() {
 
                 for (let i = 0; i < steps; i++) {
 
-                    // 水平方向碰撞
+                    // 水平方向碰撞检测
 
                     const nextX = clamp({
 
@@ -990,7 +839,7 @@ export default function TownCharacter() {
                         position = nextX;
                     }
 
-                    // 垂直方向碰撞
+                    // 垂直方向碰撞检测
 
                     const nextY = clamp({
 
@@ -1069,10 +918,14 @@ export default function TownCharacter() {
             el.style.top =
                 `${position.y * 100}%`;
 
+            // 更新人物朝向
+
             el.style.setProperty(
                 "--facing",
                 String(facing)
             );
+
+            // 更新人物行走动画
 
             el.dataset.frame =
 
@@ -1085,10 +938,6 @@ export default function TownCharacter() {
             // 检查附近建筑
 
             detectBuilding();
-
-            // 检查附近水面
-
-            detectFishingSpot();
 
             frame = requestAnimationFrame(tick);
         };
@@ -1109,12 +958,6 @@ export default function TownCharacter() {
         );
 
         map.addEventListener("click", click);
-
-        map.addEventListener(
-            "click",
-            guardBuildingClick,
-            true
-        );
 
         frame = requestAnimationFrame(tick);
 
@@ -1157,17 +1000,9 @@ export default function TownCharacter() {
                 click
             );
 
-            map.removeEventListener(
-                "click",
-                guardBuildingClick,
-                true
-            );
-
             activeBuilding?.classList.remove(
                 styles.nearbyBuilding
             );
-
-            fishingActive.current = false;
 
             savePosition();
         };
@@ -1218,17 +1053,6 @@ export default function TownCharacter() {
 
                 </div>
             )}
-
-            {/* 钓鱼小游戏 */}
-
-            <Fishing
-                spot={fishingSpot}
-                onFishingChange={(active) => {
-
-                    fishingActive.current = active;
-
-                }}
-            />
 
         </>
     );
