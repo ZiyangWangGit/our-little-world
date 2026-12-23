@@ -1,47 +1,75 @@
-
 <!DOCTYPE html>
 <html lang="zh-CN">
-
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <title>电影小屋</title>
-
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>电影小屋</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="cinema.css">
+  <script src="cinema.js" defer></script>
 </head>
-
-<body>
-
-    <!-- 顶部导航栏 -->
-    <header class="topbar">
-        <a class="brand" href="/">
-            <span class="brand-icon">🌻</span>
-
-            <span>
-                我们的世界
-                <small>一个只属于我们的小镇</small>
-            </span>
-        </a>
-    </header>
-
-    <!-- 页面主要内容 -->
-    <main class="page-wrap" id="page-content">
-    </main>
-
-    <!-- 页面底部 -->
-    <footer>
-        灯光暗下来，故事开始了。 ♥
-    </footer>
-
-    <!-- 加载 JavaScript -->
-    <script src="app.js"></script>
-
-    <!-- 初始化电影小屋页面 -->
-    <script>
-        setupPage('cinema');
-    </script>
-
+<body class="cinema-page">
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-icon">🌻</span>
+      <span>我们的世界<small>一个只属于我们的小镇</small></span>
+    </a>
+  </header>
+  <main class="cinema-main">
+    <a class="cinema-back" href="/">← 返回我们的小镇</a>
+    <section class="cinema-hero">
+      <div>
+        <p class="cinema-kicker">MOVIE NIGHTS</p>
+        <h1>🎬 电影小屋</h1>
+        <p>收藏一起看过的电影，记下每一次光影里的回忆。</p>
+      </div>
+      <div class="film-decoration" aria-hidden="true">🎞️</div>
+    </section>
+    <div class="cinema-toolbar">
+      <h2>我们的观影记录 <span id="movie-count">0 部</span></h2>
+      <button class="cinema-btn" id="add-movie" type="button">＋ 添加电影</button>
+    </div>
+    <p id="list-status" role="status">正在加载电影……</p>
+    <section id="movie-list" class="movie-grid" aria-label="电影记录"></section>
+  </main>
+  <footer>灯光暗下来，故事开始了。 ♥</footer>
+  <dialog id="movie-dialog" class="cinema-dialog">
+    <form id="movie-form">
+      <div class="dialog-top">
+        <h2 id="form-title">添加电影</h2>
+        <button type="button" class="cinema-close" id="close-form" aria-label="关闭">×</button>
+      </div>
+      <div class="movie-form-grid">
+        <label>电影名称 <input name="title" maxlength="500" required placeholder="输入电影名称"></label>
+        <label>观看日期 <input name="date" type="date" required></label>
+      </div>
+      <fieldset class="rating-field">
+        <legend>喜欢程度</legend>
+        <div class="star-picker" id="star-picker">
+          <button type="button" data-star="1" aria-label="1 星">★</button>
+          <button type="button" data-star="2" aria-label="2 星">★</button>
+          <button type="button" data-star="3" aria-label="3 星">★</button>
+          <button type="button" data-star="4" aria-label="4 星">★</button>
+          <button type="button" data-star="5" aria-label="5 星">★</button>
+          <span id="star-value">5 / 5</span>
+        </div>
+      </fieldset>
+      <label>观影感想 <textarea name="text" maxlength="50000" rows="4" placeholder="喜欢的片段、看完后的感受……"></textarea></label>
+      <div class="photo-heading"><strong>电影照片</strong><span id="photo-count">0 / 6</span></div>
+      <p class="photo-hint">第一张照片将作为封面，可点击照片预览，也可调整封面。</p>
+      <div id="photo-preview" class="photo-grid"></div>
+      <input type="file" id="photo-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+      <button type="button" class="upload-btn" id="choose-photos">＋ 选择照片</button>
+      <p id="form-status" role="status"></p>
+      <div class="movie-form-actions">
+        <button class="cinema-btn muted" type="button" id="cancel-form">取消</button>
+        <button class="cinema-btn" id="save-movie" type="submit">保存电影 ♥</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="image-dialog" class="image-dialog">
+    <button type="button" id="close-image" class="cinema-close" aria-label="关闭预览">×</button>
+    <img id="large-image" alt="电影照片">
+  </dialog>
 </body>
-
 </html>
