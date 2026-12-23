@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>电影小屋</title>
+  <title>影视小屋</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="cinema.css">
   <script src="cinema.js" defer></script>
@@ -26,8 +26,8 @@
       <div class="film-decoration" aria-hidden="true">🎞️</div>
     </section>
     <div class="cinema-toolbar">
-      <h2>我们的观影记录 <span id="movie-count">0 部</span></h2>
-      <button class="cinema-btn" id="add-movie" type="button">＋ 添加电影</button>
+      <h2>我们的观看记录 <span id="movie-count">0 部</span></h2>
+      <button class="cinema-btn" id="add-movie" type="button">＋ 添加影视</button>
     </div>
     <p id="list-status" role="status">正在加载电影……</p>
     <section id="movie-list" class="movie-grid" aria-label="电影记录"></section>
@@ -36,11 +36,11 @@
   <dialog id="movie-dialog" class="cinema-dialog">
     <form id="movie-form">
       <div class="dialog-top">
-        <h2 id="form-title">添加电影</h2>
+        <h2 id="form-title">添加影视</h2>
         <button type="button" class="cinema-close" id="close-form" aria-label="关闭">×</button>
       </div>
       <div class="movie-form-grid">
-        <label>电影名称 <input name="title" maxlength="500" required placeholder="输入电影名称"></label>
+        <label>影视名称 <input name="title" maxlength="500" required placeholder="输入影视名称"></label>
         <label>观看日期 <input name="date" type="date" required></label>
       </div>
       <fieldset class="rating-field">
@@ -55,7 +55,7 @@
         </div>
       </fieldset>
       <label>观影感想 <textarea name="text" maxlength="50000" rows="4" placeholder="喜欢的片段、看完后的感受……"></textarea></label>
-      <div class="photo-heading"><strong>电影照片</strong><span id="photo-count">0 / 6</span></div>
+      <div class="photo-heading"><strong>影视照片</strong><span id="photo-count">0 / 6</span></div>
       <p class="photo-hint">第一张照片将作为封面，可点击照片预览，也可调整封面。</p>
       <div id="photo-preview" class="photo-grid"></div>
       <input type="file" id="photo-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
@@ -63,13 +63,13 @@
       <p id="form-status" role="status"></p>
       <div class="movie-form-actions">
         <button class="cinema-btn muted" type="button" id="cancel-form">取消</button>
-        <button class="cinema-btn" id="save-movie" type="submit">保存电影 ♥</button>
+        <button class="cinema-btn" id="save-movie" type="submit">保存影视 ♥</button>
       </div>
     </form>
   </dialog>
   <dialog id="image-dialog" class="image-dialog">
     <button type="button" id="close-image" class="cinema-close" aria-label="关闭预览">×</button>
-    <img id="large-image" alt="电影照片">
+    <img id="large-image" alt="影视照片">
   </dialog>
 </body>
 </html>
