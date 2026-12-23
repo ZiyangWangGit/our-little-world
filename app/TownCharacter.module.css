@@ -1,34 +1,217 @@
+
+/* =========================
+   像素人物
+========================= */
+
 .actor {
-  position: absolute;
-  left: 50%;
-  top: 78%;
-  width: 48px;
-  height: 72px;
-  transform: translate(-50%, -100%);
-  z-index: 4;
-  pointer-events: none;
-  --facing: 1;
+    position: absolute;
+    left: 50%;
+    top: 78%;
+    width: 48px;
+    height: 72px;
+    transform: translate(-50%, -100%);
+    z-index: 12;
+    pointer-events: none;
+
+    --facing: 1;
 }
+
+/* 人物脚下的阴影 */
+
 .shadow {
-  position: absolute;
-  bottom: 0;
-  left: 15%;
-  width: 70%;
-  height: 8px;
-  border-radius: 50%;
-  background: #30432355;
+    position: absolute;
+    bottom: 0;
+    left: 15%;
+    width: 70%;
+    height: 8px;
+    border-radius: 50%;
+    background: #30432355;
 }
+
+/* 人物素材 */
+
 .sprite {
-  position: absolute;
-  inset: 0;
-  background: url('/pixel/character-idle.png') center / contain no-repeat;
-  image-rendering: pixelated;
-  transform: scaleX(var(--facing));
+    position: absolute;
+    inset: 0;
+
+    background:
+        url('/pixel/character-idle.png')
+        center / contain no-repeat;
+
+    image-rendering: pixelated;
+    transform: scaleX(var(--facing));
 }
+
+/* 行走动画 */
+
 .actor[data-frame="walk"] .sprite {
-  background-image: url('/pixel/character-walk.png');
-  translate: 0 -2px;
+    background-image:
+        url('/pixel/character-walk.png');
+
+    translate: 0 -2px;
 }
+
+
+/* =========================
+   建筑接近互动效果
+========================= */
+
+.nearbyBuilding {
+    scale: 1.15 !important;
+    transform-origin: center;
+    z-index: 10 !important;
+
+    border-color: #e8bb50 !important;
+
+    box-shadow:
+        0 0 0 3px #ffe6a0,
+        0 0 18px #ffdc7377,
+        0 6px 0 #927849 !important;
+
+    transition:
+        scale 0.18s ease,
+        box-shadow 0.18s ease,
+        border-color 0.18s ease !important;
+}
+
+
+/* =========================
+   建筑互动提示面板
+========================= */
+
+.interactionPanel {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+
+    max-width: 94%;
+    width: max-content;
+
+    padding: 10px 14px;
+
+    background: #fff6dd;
+    border: 2px solid #9b855d;
+    border-radius: 10px;
+
+    box-shadow: 0 4px 0 #6f583e66;
+
+    z-index: 30;
+
+    animation: panelAppear 0.18s ease-out;
+}
+
+/* 建筑名称 */
+
+.buildingName {
+    color: #51463a;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* 进入按钮 */
+
+.enterButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 8px 12px;
+
+    background: #789b62;
+    color: #ffffff;
+
+    border: 1px solid #587548;
+    border-radius: 7px;
+
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+
+    box-shadow: 0 3px 0 #587548;
+
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.enterButton:hover {
+    background: #8bab75;
+}
+
+.enterButton:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #587548;
+}
+
+/* Enter 键提示 */
+
+.enterKey {
+    padding: 3px 6px;
+
+    background: #fff9e9;
+    color: #51463a;
+
+    border-radius: 4px;
+
+    font-family: monospace;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* 提示出现动画 */
+
+@keyframes panelAppear {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+
+/* =========================
+   手机适配
+========================= */
+
 @media (max-width: 760px) {
-  .actor { width: 36px; height: 54px; }
+    .actor {
+        width: 36px;
+        height: 54px;
+    }
+
+    .interactionPanel {
+        bottom: 8px;
+        gap: 10px;
+        padding: 7px 10px;
+    }
+
+    .buildingName {
+        font-size: 12px;
+    }
+
+    .enterButton {
+        font-size: 12px;
+        padding: 8px 14px;
+    }
+}
+
+/* 触摸屏隐藏键盘提示 */
+
+@media (pointer: coarse) {
+    .enterKey {
+        display: none;
+    }
 }
