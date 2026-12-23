@@ -52,14 +52,6 @@ export default function TownCharacter() {
             map.querySelectorAll<HTMLAnchorElement>("a.place")
         );
 
-        // 获取地图上的树木元素
-
-        const trees = Array.from(
-            map.querySelectorAll<HTMLElement>(
-                ".tree, [data-collision='tree']"
-            )
-        );
-
         const keys = new Set<string>();
 
         let position: Point = {
@@ -86,11 +78,8 @@ export default function TownCharacter() {
         // 建筑互动距离
         const interactionDistance = 32;
 
-        // 人物碰撞半径
+        // 人物脚底碰撞半径
         const collisionRadius = 5;
-
-        // 树木额外碰撞范围
-        const treePadding = 3;
 
         // =========================
         // 加载地图碰撞数据
@@ -169,6 +158,8 @@ export default function TownCharacter() {
 
         const isWater = (p: Point): boolean => {
 
+            // 天空不属于水域
+
             if (p.y < 28 / 176) {
                 return false;
             }
@@ -179,6 +170,8 @@ export default function TownCharacter() {
 
             const { r, g, b } = pixel;
 
+            // 识别蓝色水域
+
             return (
                 b > 140 &&
                 b > r + 25 &&
@@ -187,91 +180,20 @@ export default function TownCharacter() {
         };
 
         // =========================
-        // 地图图片中的树木碰撞
+        // 指定水边树木碰撞
         // =========================
 
-        const isTreePixel = (p: Point): boolean => {
+        const isSpecialTree = (p: Point): boolean => {
 
-            const pixel = getPixel(p);
+            // 原始地图尺寸：320 × 176
+            // 只限制水边指定的这一棵树
 
-            if (!pixel) return false;
-
-            const { r, g, b } = pixel;
-
-            // 深绿色树叶
-
-            const isTreeLeaf =
-                g > r + 20 &&
-                g > b + 20 &&
-                r < 125 &&
-                g < 180;
-
-            // 深棕色树干
-
-            const isTreeTrunk =
-                r > g + 15 &&
-                g > b + 10 &&
-                r < 170 &&
-                g < 140 &&
-                b < 100;
-
-            return isTreeLeaf || isTreeTrunk;
-        };
-
-        // =========================
-        // CSS 树木元素碰撞
-        // =========================
-
-        const isTreeElement = (p: Point): boolean => {
-
-            const mapRect = map.getBoundingClientRect();
-
-            const playerX =
-                mapRect.left +
-                map.clientLeft +
-                p.x * map.clientWidth;
-
-            const playerY =
-                mapRect.top +
-                map.clientTop +
-                p.y * map.clientHeight;
-
-            for (const tree of trees) {
-
-                const rect = tree.getBoundingClientRect();
-
-                // 忽略隐藏的树木
-
-                if (
-                    rect.width === 0 ||
-                    rect.height === 0
-                ) {
-                    continue;
-                }
-
-                const left =
-                    rect.left - treePadding;
-
-                const right =
-                    rect.right + treePadding;
-
-                const top =
-                    rect.top - treePadding;
-
-                const bottom =
-                    rect.bottom + treePadding;
-
-                if (
-                    playerX >= left &&
-                    playerX <= right &&
-                    playerY >= top &&
-                    playerY <= bottom
-                ) {
-                    return true;
-                }
-            }
-
-            return false;
+            return (
+                p.x >= 294 / 320 &&
+                p.x <= 311 / 320 &&
+                p.y >= 94 / 176 &&
+                p.y <= 116 / 176
+            );
         };
 
         // =========================
@@ -282,7 +204,7 @@ export default function TownCharacter() {
 
             if (!collisionData) return true;
 
-            // 地图边界
+            // 禁止超出地图边界
 
             if (
                 p.x < 0 ||
@@ -297,28 +219,25 @@ export default function TownCharacter() {
 
             const isSky = p.y < 28 / 176;
 
-            // 禁止进入水域
+            // 禁止进入河流和池塘
 
             const blockedWater = isWater(p);
 
-            // 禁止穿过地图中的树木
+            // 禁止进入指定的水边树木
 
-            const blockedTreePixel = isTreePixel(p);
+            const blockedSpecialTree = isSpecialTree(p);
 
-            // 禁止穿过 CSS 树木
-
-            const blockedTreeElement = isTreeElement(p);
+            // 其他草地、树木、花朵均允许行走
 
             return (
                 isSky ||
                 blockedWater ||
-                blockedTreePixel ||
-                blockedTreeElement
+                blockedSpecialTree
             );
         };
 
         // =========================
-        // 九点碰撞检测
+        // 人物脚底碰撞检测
         // =========================
 
         const canWalk = (p: Point): boolean => {
@@ -685,7 +604,7 @@ export default function TownCharacter() {
                     (map.clientHeight || 1),
             });
 
-            // 禁止点击水面或树木移动
+            // 只允许移动到合法位置
 
             if (canWalk(destination)) {
 
@@ -808,7 +727,7 @@ export default function TownCharacter() {
                     : step;
 
                 // 拆分移动步长
-                // 防止穿过树木或水面
+                // 防止人物穿过水域和指定树木
 
                 const steps = Math.max(
                     1,
