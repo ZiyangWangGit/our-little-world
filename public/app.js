@@ -70,12 +70,14 @@ const defaultData = {
 };
 
 
-// ==================== 云端数据库请求 ====================
+// ==================== 云端数据库 ====================
 
 async function cloud(type, action, item, id) {
 
-    const r = await fetch(
+    const response = await fetch(
+
         '/api/memories' +
+
         (
             action
                 ? ''
@@ -83,11 +85,14 @@ async function cloud(type, action, item, id) {
         ),
 
         action
+
             ? {
                 method: 'POST',
+
                 headers: {
                     'Content-Type': 'application/json'
                 },
+
                 body: JSON.stringify({
                     type,
                     action,
@@ -95,12 +100,18 @@ async function cloud(type, action, item, id) {
                     id
                 })
             }
+
             : {
                 cache: 'no-store'
             }
+
     );
 
-    if (r.redirected || r.status === 401) {
+
+    if (
+        response.redirected ||
+        response.status === 401
+    ) {
 
         location.href = '/login';
 
@@ -108,20 +119,30 @@ async function cloud(type, action, item, id) {
 
     }
 
+
     if (
-        !r.headers.get('content-type')
+        !response.headers
+            .get('content-type')
             ?.includes('application/json')
     ) {
+
         throw Error('服务器返回异常，请检查 API 或重新登录。');
+
     }
 
-    const data = await r.json();
 
-    if (!r.ok) {
-        throw Error(data.error || '数据库操作失败');
+    const data = await response.json();
+
+    if (!response.ok) {
+
+        throw Error(
+            data.error || '数据库操作失败'
+        );
+
     }
 
     return data;
+
 }
 
 
@@ -138,11 +159,15 @@ async function loadData() {
     ];
 
     return Object.fromEntries(
+
         await Promise.all(
+
             types.map(
                 async t => [t, await cloud(t)]
             )
+
         )
+
     );
 
 }
@@ -153,8 +178,7 @@ async function loadData() {
 function fail(e) {
 
     alert(
-        e.message ||
-        '操作失败，请重试'
+        e.message || '操作失败，请重试'
     );
 
 }
@@ -165,6 +189,7 @@ function fail(e) {
 function esc(s = '') {
 
     return String(s).replace(
+
         /[&<>"']/g,
 
         c => ({
@@ -185,41 +210,58 @@ function esc(s = '') {
 function todayCN() {
 
     return new Intl.DateTimeFormat(
+
         'zh-CN',
+
         {
             year: 'numeric',
             month: 'long',
             day: 'numeric',
             weekday: 'long'
         }
+
     ).format(new Date());
 
 }
+
 
 function localDate() {
 
     const d = new Date();
 
     return [
+
         d.getFullYear(),
+
         String(d.getMonth() + 1).padStart(2, '0'),
+
         String(d.getDate()).padStart(2, '0')
+
     ].join('-');
 
 }
 
-document.addEventListener(
-    'DOMContentLoaded',
-    () => {
 
-        const el = document.getElementById('today');
+function newMemoryId() {
 
-        if (el) {
-            el.textContent = todayCN();
-        }
+    return crypto.randomUUID
+        ? crypto.randomUUID()
+        : String(Date.now());
+
+}
+
+
+document.addEventListener('DOMContentLoaded', () => {
+
+    const el = document.getElementById('today');
+
+    if (el) {
+
+        el.textContent = todayCN();
 
     }
-);
+
+});
 
 
 // ==================== 页面标题 ====================
@@ -227,6 +269,7 @@ document.addEventListener(
 function pageHeader(title, desc, eyebrow, icon) {
 
     return `
+
         <a class="back" href="/">
             ← 返回我们的小镇
         </a>
@@ -241,9 +284,12 @@ function pageHeader(title, desc, eyebrow, icon) {
                 ${icon || '♡'} ${title}
             </h1>
 
-            <p>${desc}</p>
+            <p>
+                ${desc}
+            </p>
 
         </section>
+
     `;
 
 }
@@ -262,11 +308,12 @@ function imageMarkup(src, alt) {
 }
 
 
-// ==================== 空白记录 ====================
+// ==================== 空白页面 ====================
 
 function empty(text) {
 
     return `
+
         <div class="empty">
 
             🌱 ${text}
@@ -278,38 +325,49 @@ function empty(text) {
             </span>
 
         </div>
+
     `;
 
 }
 
 
-// ==================== 读取上传照片 ====================
+// ==================== 上传照片 ====================
 
 function readMemoryPhoto(file) {
 
     if (file.size > 2 * 1024 * 1024) {
+
         throw Error('图片请控制在 2MB 以内。');
+
     }
 
-    const allowedTypes = [
+    const supportedTypes = [
         'image/png',
         'image/jpeg',
         'image/webp',
         'image/gif'
     ];
 
-    if (!allowedTypes.includes(file.type)) {
+    if (!supportedTypes.includes(file.type)) {
+
         throw Error('请选择 PNG、JPEG、WebP 或 GIF 图片。');
+
     }
 
     return new Promise((resolve, reject) => {
 
         const reader = new FileReader();
 
-        reader.onload = () => resolve(reader.result);
+        reader.onload = () => {
+
+            resolve(reader.result);
+
+        };
 
         reader.onerror = () => {
+
             reject(Error('图片读取失败，请重新选择。'));
+
         };
 
         reader.readAsDataURL(file);
@@ -319,50 +377,82 @@ function readMemoryPhoto(file) {
 }
 
 
-// ==================== 页面初始化 ====================
+// ==================== 页面配置 ====================
 
 async function setupPage(type) {
 
     const config = {
 
         daily: {
+
             title: '我们的日常',
+
             desc: '平凡日子里的小小闪光，都值得被好好收藏。',
+
             eyebrow: 'LITTLE MOMENTS',
+
             icon: '🏡',
+
             add: '添加一段日常',
-            fields: ['date', 'title', 'text', 'tag', 'photo'],
+
+            edit: '编辑这段日常',
+
             kind: 'card'
+
         },
 
         history: {
+
             title: '我们的历史',
+
             desc: '从第一次相遇开始，一页一页写下属于我们的故事。',
+
             eyebrow: 'OUR STORY',
+
             icon: '📖',
+
             add: '添加一个重要日子',
-            fields: ['date', 'title', 'text', 'photo'],
+
+            edit: '编辑这段历史',
+
             kind: 'timeline'
+
         },
 
         cinema: {
+
             title: '电影小屋',
+
             desc: '那些一起看过的电影，也成为了我们的共同记忆。',
+
             eyebrow: 'MOVIE NIGHTS',
+
             icon: '🎬',
+
             add: '添加一部电影',
-            fields: ['date', 'title', 'text', 'rating'],
+
+            edit: '编辑电影',
+
             kind: 'movie'
+
         },
 
         treasure: {
+
             title: '回忆宝箱',
+
             desc: '照片、礼物、票根和小秘密，都可以放进这个宝箱。',
+
             eyebrow: 'OUR TREASURES',
+
             icon: '💎',
+
             add: '放入一件珍藏',
-            fields: ['date', 'title', 'text', 'photo'],
+
+            edit: '编辑这件珍藏',
+
             kind: 'card'
+
         }
 
     }[type];
@@ -371,8 +461,16 @@ async function setupPage(type) {
         return;
     }
 
+    const supportsPhoto = [
 
-    // ==================== 加载数据库 ====================
+        'daily',
+        'history',
+        'treasure'
+
+    ].includes(type);
+
+
+    // ==================== 加载记录 ====================
 
     let list;
 
@@ -383,27 +481,31 @@ async function setupPage(type) {
     } catch (e) {
 
         fail(e);
+
         return;
 
     }
 
-
-    // 当前正在编辑的记录编号
 
     let editingId = null;
 
     let busy = false;
 
 
-    // ==================== 创建页面 ====================
+    // ==================== 页面 HTML ====================
 
     document.getElementById('page-content').innerHTML =
 
         pageHeader(
+
             config.title,
+
             config.desc,
+
             config.eyebrow,
+
             config.icon
+
         ) +
 
         `
@@ -411,6 +513,7 @@ async function setupPage(type) {
         <div class="toolbar-row">
 
             <h2>
+
                 ✧ 已收藏的回忆
 
                 <span
@@ -419,6 +522,7 @@ async function setupPage(type) {
                 >
                     (${list.length})
                 </span>
+
             </h2>
 
             <button
@@ -437,26 +541,20 @@ async function setupPage(type) {
             id="form-panel"
         >
 
-            ${
-                type === 'history'
-
-                    ? `
-                        <h3
-                            id="history-form-title"
-                            style="margin:0 0 16px;font-size:16px"
-                        >
-                            添加一个重要日子
-                        </h3>
-                    `
-
-                    : ''
-            }
+            <h3
+                id="entry-form-title"
+                style="margin:0 0 16px;font-size:16px"
+            >
+                ${config.add}
+            </h3>
 
 
             <form id="entry-form">
 
                 <div class="form-grid">
 
+
+                    <!-- 日期 -->
 
                     <div class="field">
 
@@ -471,10 +569,14 @@ async function setupPage(type) {
                     </div>
 
 
+                    <!-- 标题 -->
+
                     <div class="field">
 
                         <label>
-                            ${type === 'cinema' ? '电影名称' : '标题'}
+                            ${type === 'cinema'
+                                ? '电影名称'
+                                : '标题'}
                         </label>
 
                         <input
@@ -486,6 +588,8 @@ async function setupPage(type) {
 
                     </div>
 
+
+                    <!-- 备注 -->
 
                     <div class="field full">
 
@@ -500,113 +604,115 @@ async function setupPage(type) {
                     </div>
 
 
-                    ${
-                        type === 'daily'
+                    <!-- 日常分类 -->
 
-                            ? `
-                                <div class="field">
+                    ${type === 'daily' ? `
 
-                                    <label>分类</label>
+                        <div class="field">
 
-                                    <input
-                                        name="tag"
-                                        placeholder="例如：约会、旅行、生活"
-                                    >
+                            <label>分类</label>
 
-                                </div>
-                            `
+                            <input
+                                name="tag"
+                                placeholder="例如：约会、旅行、生活"
+                            >
 
-                            : ''
-                    }
+                        </div>
+
+                    ` : ''}
 
 
-                    ${
-                        type === 'cinema'
+                    <!-- 电影评分 -->
 
-                            ? `
-                                <div class="field">
+                    ${type === 'cinema' ? `
 
-                                    <label>喜欢程度（1-5 星）</label>
+                        <div class="field">
 
-                                    <select name="rating">
-                                        <option value="5">★★★★★</option>
-                                        <option value="4">★★★★</option>
-                                        <option value="3">★★★</option>
-                                        <option value="2">★★</option>
-                                        <option value="1">★</option>
-                                    </select>
+                            <label>喜欢程度（1-5 星）</label>
 
-                                </div>
-                            `
+                            <select name="rating">
 
-                            : ''
-                    }
+                                <option value="5">★★★★★</option>
 
+                                <option value="4">★★★★</option>
 
-                    ${
-                        ['daily', 'history', 'treasure'].includes(type)
+                                <option value="3">★★★</option>
 
-                            ? `
-                                <div class="field full">
+                                <option value="2">★★</option>
 
-                                    <label>添加照片（可选）</label>
+                                <option value="1">★</option>
 
-                                    <input
-                                        type="file"
-                                        name="photo"
-                                        accept="image/png,image/jpeg,image/webp,image/gif"
-                                    >
+                            </select>
 
-                                    <span class="hint">
-                                        照片暂时保存在云端数据库中，
-                                        支持 PNG、JPEG、WebP、GIF。
-                                    </span>
+                        </div>
 
-                                </div>
-                            `
-
-                            : ''
-                    }
+                    ` : ''}
 
 
-                    ${
-                        type === 'history'
+                    <!-- 上传照片 -->
 
-                            ? `
-                                <div
-                                    class="field full"
-                                    id="history-photo-preview"
-                                    hidden
-                                    style="display:none"
-                                >
+                    ${supportsPhoto ? `
 
-                                    <label>当前照片</label>
+                        <div class="field full">
 
-                                    <img
-                                        id="history-current-photo"
-                                        alt="当前历史记录照片"
-                                        style="
-                                            max-width:100%;
-                                            max-height:160px;
-                                            object-fit:contain;
-                                            align-self:flex-start;
-                                            border-radius:9px;
-                                        "
-                                    >
+                            <label>
+                                添加或更换照片（可选）
+                            </label>
 
-                                    <span class="hint">
-                                        不选择新照片，将保留原来的照片。
-                                    </span>
+                            <input
+                                type="file"
+                                name="photo"
+                                accept="image/png,image/jpeg,image/webp,image/gif"
+                            >
 
-                                </div>
-                            `
+                            <span class="hint">
 
-                            : ''
-                    }
+                                支持 PNG、JPEG、WebP、GIF，
+                                图片大小不超过 2MB。
+
+                            </span>
+
+                        </div>
+
+
+                        <!-- 原来照片预览 -->
+
+                        <div
+                            class="field full"
+                            id="current-photo-panel"
+                            hidden
+                            style="display:none"
+                        >
+
+                            <label>当前照片</label>
+
+                            <img
+                                id="current-photo"
+                                alt="当前记录照片"
+                                style="
+                                    max-width:100%;
+                                    max-height:180px;
+                                    object-fit:contain;
+                                    align-self:flex-start;
+                                    border-radius:9px;
+                                "
+                            >
+
+                            <span class="hint">
+
+                                不选择新照片，将保留原来的照片。
+
+                            </span>
+
+                        </div>
+
+                    ` : ''}
 
 
                 </div>
 
+
+                <!-- 表单按钮 -->
 
                 <div class="form-actions">
 
@@ -628,7 +734,6 @@ async function setupPage(type) {
 
                 </div>
 
-
             </form>
 
         </section>
@@ -639,42 +744,47 @@ async function setupPage(type) {
     `;
 
 
-    // ==================== 获取页面元素 ====================
+    // ==================== 获取元素 ====================
 
-    const panel = document.getElementById('form-panel');
+    const panel =
+        document.getElementById('form-panel');
 
-    const form = document.getElementById('entry-form');
+    const form =
+        document.getElementById('entry-form');
 
-    const addBtn = document.getElementById('add-btn');
+    const addBtn =
+        document.getElementById('add-btn');
 
-    const cancelBtn = document.getElementById('cancel-btn');
+    const cancelBtn =
+        document.getElementById('cancel-btn');
 
-    const saveBtn = document.getElementById('save-entry');
+    const saveBtn =
+        document.getElementById('save-entry');
 
-    const historyHeading =
-        document.getElementById('history-form-title');
+    const formTitle =
+        document.getElementById('entry-form-title');
 
-    const photoPreview =
-        document.getElementById('history-photo-preview');
+    const photoPanel =
+        document.getElementById('current-photo-panel');
 
     const currentPhoto =
-        document.getElementById('history-current-photo');
+        document.getElementById('current-photo');
 
     const target =
         document.getElementById('entries');
 
 
-    // ==================== 显示原来的照片 ====================
+    // ==================== 显示原照片 ====================
 
     function showCurrentPhoto(photo) {
 
-        if (!photoPreview || !currentPhoto) {
+        if (!photoPanel || !currentPhoto) {
             return;
         }
 
-        photoPreview.hidden = !photo;
+        photoPanel.hidden = !photo;
 
-        photoPreview.style.display =
+        photoPanel.style.display =
             photo ? 'flex' : 'none';
 
         if (photo) {
@@ -701,22 +811,18 @@ async function setupPage(type) {
         form.elements.namedItem('date').value =
             localDate();
 
+        formTitle.textContent =
+            config.add;
+
         saveBtn.textContent =
             '保存这段回忆 ♥';
-
-        if (historyHeading) {
-
-            historyHeading.textContent =
-                config.add;
-
-        }
 
         showCurrentPhoto('');
 
     }
 
 
-    // ==================== 防止重复提交 ====================
+    // ==================== 防止重复操作 ====================
 
     function setBusy(value) {
 
@@ -728,11 +834,13 @@ async function setupPage(type) {
 
         saveBtn.disabled = value;
 
-        target
-            .querySelectorAll('[data-edit], [data-delete]')
-            .forEach(b => {
-                b.disabled = value;
-            });
+        target.querySelectorAll(
+            '[data-edit], [data-delete]'
+        ).forEach(b => {
+
+            b.disabled = value;
+
+        });
 
     }
 
@@ -782,19 +890,18 @@ async function setupPage(type) {
     };
 
 
-    // ==================== 编辑历史记录 ====================
+    // ==================== 通用编辑功能 ====================
 
     function startEdit(id) {
 
-        if (
-            type !== 'history' ||
-            busy
-        ) {
+        if (busy) {
             return;
         }
 
         const record = list.find(
+
             x => String(x.id) === id
+
         );
 
         if (!record) {
@@ -804,39 +911,60 @@ async function setupPage(type) {
         resetForm();
 
 
-        // 保存当前编辑的记录编号
+        // 使用原来的记录 ID
 
         editingId = String(record.id);
 
 
-        // 自动填写原来的日期
+        // 填入原来的日期
 
         form.elements.namedItem('date').value =
+
             String(record.date || '').slice(0, 10);
 
 
-        // 自动填写原来的标题
+        // 填入原来的标题
 
         form.elements.namedItem('title').value =
+
             record.title || '';
 
 
-        // 自动填写原来的故事
+        // 填入原来的备注
 
         form.elements.namedItem('text').value =
+
             record.text || '';
 
 
-        // 修改表单标题
+        // 日常分类
 
-        historyHeading.textContent =
-            '编辑这段历史';
+        if (type === 'daily') {
+
+            form.elements.namedItem('tag').value =
+
+                record.tag || '';
+
+        }
 
 
-        // 修改保存按钮文字
+        // 电影评分
 
-        saveBtn.textContent =
-            '保存修改 ♥';
+        if (type === 'cinema') {
+
+            form.elements.namedItem('rating').value =
+
+                String(
+                    Math.max(
+                        1,
+                        Math.min(
+                            5,
+                            Math.round(Number(record.rating) || 5)
+                        )
+                    )
+                );
+
+        }
 
 
         // 显示原来的照片
@@ -844,7 +972,16 @@ async function setupPage(type) {
         showCurrentPhoto(record.photo || '');
 
 
-        // 打开表单
+        // 更换表单标题及按钮
+
+        formTitle.textContent =
+            config.edit;
+
+        saveBtn.textContent =
+            '保存修改 ♥';
+
+
+        // 打开编辑表单
 
         panel.classList.add('open');
 
@@ -852,8 +989,11 @@ async function setupPage(type) {
         // 自动滚动到编辑区域
 
         panel.scrollIntoView({
+
             behavior: 'smooth',
+
             block: 'start'
+
         });
 
         form.elements.namedItem('title').focus({
@@ -863,19 +1003,60 @@ async function setupPage(type) {
     }
 
 
-    // ==================== 渲染记录 ====================
+    // ==================== 编辑和删除按钮 ====================
+
+    function recordButtons(id) {
+
+        return `
+
+            <div
+                style="
+                    display:flex;
+                    justify-content:flex-end;
+                    gap:8px;
+                    margin-top:10px;
+                    flex-wrap:wrap;
+                "
+            >
+
+                <button
+                    class="btn"
+                    type="button"
+                    data-edit="${esc(id)}"
+                >
+                    ✎ 编辑
+                </button>
+
+                <button
+                    class="btn secondary"
+                    type="button"
+                    data-delete="${esc(id)}"
+                >
+                    删除
+                </button>
+
+            </div>
+
+        `;
+
+    }
+
+
+    // ==================== 渲染页面 ====================
 
     function render() {
 
-        document.getElementById('entry-count').textContent =
-
-            '(' + list.length + ')';
+        document.getElementById(
+            'entry-count'
+        ).textContent = '(' + list.length + ')';
 
 
         if (!list.length) {
 
             target.innerHTML = empty(
+
                 '这里还很安静，等着你们放进新的回忆。'
+
             );
 
             return;
@@ -883,7 +1064,7 @@ async function setupPage(type) {
         }
 
 
-        // ==================== 我们的历史 ====================
+        // ==================== 历史时间线 ====================
 
         if (config.kind === 'timeline') {
 
@@ -895,8 +1076,9 @@ async function setupPage(type) {
 
                         .sort(
                             (a, b) =>
-                                (a.date || '')
-                                    .localeCompare(b.date || '')
+                                (a.date || '').localeCompare(
+                                    b.date || ''
+                                )
                         )
 
                         .map(x => `
@@ -904,71 +1086,45 @@ async function setupPage(type) {
                             <article class="timeline-item">
 
                                 <time>
+
                                     ${esc(x.date || '')}
+
                                 </time>
 
                                 <h3>
+
                                     ${esc(x.title)}
+
                                 </h3>
 
                                 <p>
-                                    ${esc(x.text)}
+
+                                    ${esc(x.text || '')}
+
                                 </p>
 
-                                ${
-                                    x.photo
 
-                                        ? `
-                                            <img
-                                                src="${esc(x.photo)}"
-                                                alt="${esc(x.title)}"
-                                                style="
-                                                    max-width:100%;
-                                                    max-height:240px;
-                                                    border-radius:10px;
-                                                    margin-top:10px;
-                                                "
-                                            >
-                                        `
+                                ${x.photo ? `
 
-                                        : ''
-                                }
-
-
-                                <div
-                                    style="
-                                        display:flex;
-                                        justify-content:flex-end;
-                                        gap:8px;
-                                        margin-top:10px;
-                                        flex-wrap:wrap;
-                                    "
-                                >
-
-                                    <button
-                                        type="button"
-                                        class="btn"
-                                        data-edit="${esc(x.id)}"
+                                    <img
+                                        src="${esc(x.photo)}"
+                                        alt="${esc(x.title)}"
+                                        style="
+                                            max-width:100%;
+                                            max-height:240px;
+                                            border-radius:10px;
+                                            margin-top:10px;
+                                        "
                                     >
-                                        ✎ 编辑
-                                    </button>
+
+                                ` : ''}
 
 
-                                    <button
-                                        type="button"
-                                        class="btn secondary"
-                                        data-delete="${esc(x.id)}"
-                                    >
-                                        删除
-                                    </button>
-
-                                </div>
+                                ${recordButtons(x.id)}
 
                             </article>
 
-                        `)
-
-                        .join('')
+                        `).join('')
 
                     }
 
@@ -979,18 +1135,21 @@ async function setupPage(type) {
         }
 
 
-        // ==================== 电影小屋旧版兼容 ====================
+        // ==================== 旧版电影页面兼容 ====================
 
         else if (config.kind === 'movie') {
 
             target.innerHTML = list.map(x => {
 
                 const rating = Math.max(
+
                     1,
+
                     Math.min(
                         5,
                         Math.round(Number(x.rating) || 5)
                     )
+
                 );
 
                 return `
@@ -1012,21 +1171,18 @@ async function setupPage(type) {
                             </h3>
 
                             <div class="stars">
+
                                 ${'★'.repeat(rating)}
+
                                 ${'☆'.repeat(5 - rating)}
+
                             </div>
 
                             <p>
-                                ${esc(x.text)}
+                                ${esc(x.text || '')}
                             </p>
 
-                            <button
-                                class="btn secondary"
-                                type="button"
-                                data-delete="${esc(x.id)}"
-                            >
-                                删除
-                            </button>
+                            ${recordButtons(x.id)}
 
                         </div>
 
@@ -1051,34 +1207,37 @@ async function setupPage(type) {
 
                         <article class="memory-card">
 
-                            ${
-                                x.photo
 
-                                    ? `
-                                        <img
-                                            src="${esc(x.photo)}"
-                                            alt="${esc(x.title)}"
-                                        >
-                                    `
+                            ${x.photo ? `
 
-                                    : `
-                                        <div
-                                            style="
-                                                height:145px;
-                                                display:grid;
-                                                place-items:center;
-                                                background:linear-gradient(
-                                                    135deg,
-                                                    #e5edda,
-                                                    #f4dfc1
-                                                );
-                                                font-size:44px;
-                                            "
-                                        >
-                                            ${type === 'treasure' ? '🎁' : '🌼'}
-                                        </div>
-                                    `
-                            }
+                                <img
+                                    src="${esc(x.photo)}"
+                                    alt="${esc(x.title)}"
+                                >
+
+                            ` : `
+
+                                <div
+                                    style="
+                                        height:145px;
+                                        display:grid;
+                                        place-items:center;
+                                        background:linear-gradient(
+                                            135deg,
+                                            #e5edda,
+                                            #f4dfc1
+                                        );
+                                        font-size:44px;
+                                    "
+                                >
+
+                                    ${type === 'treasure'
+                                        ? '🎁'
+                                        : '🌼'}
+
+                                </div>
+
+                            `}
 
 
                             <div class="card-body">
@@ -1092,39 +1251,22 @@ async function setupPage(type) {
                                 </h3>
 
                                 <p>
-                                    ${esc(x.text)}
+                                    ${esc(x.text || '')}
                                 </p>
 
 
-                                ${
-                                    x.tag
+                                ${x.tag ? `
 
-                                        ? `
-                                            <span class="tag">
-                                                ${esc(x.tag)}
-                                            </span>
-                                        `
+                                    <span class="tag">
 
-                                        : ''
-                                }
+                                        ${esc(x.tag)}
+
+                                    </span>
+
+                                ` : ''}
 
 
-                                <div
-                                    style="
-                                        text-align:right;
-                                        margin-top:10px;
-                                    "
-                                >
-
-                                    <button
-                                        class="btn secondary"
-                                        type="button"
-                                        data-delete="${esc(x.id)}"
-                                    >
-                                        删除
-                                    </button>
-
-                                </div>
+                                ${recordButtons(x.id)}
 
                             </div>
 
@@ -1141,80 +1283,80 @@ async function setupPage(type) {
     }
 
 
-    // ==================== 编辑和删除事件 ====================
+    // ==================== 编辑及删除事件 ====================
 
-    target.addEventListener(
-        'click',
+    target.addEventListener('click', async e => {
 
-        async e => {
+        const button = e.target.closest('button');
 
-            const b = e.target.closest('button');
-
-            if (!b || busy) {
-                return;
-            }
+        if (!button || busy) {
+            return;
+        }
 
 
-            // 编辑历史
+        // 编辑记录
 
-            if (b.dataset.edit !== undefined) {
+        if (button.dataset.edit !== undefined) {
 
-                startEdit(b.dataset.edit);
+            startEdit(button.dataset.edit);
 
-                return;
-
-            }
-
-
-            // 删除记录
-
-            if (
-                b.dataset.delete === undefined ||
-                !confirm('确定删除这条记录吗？')
-            ) {
-                return;
-            }
-
-            setBusy(true);
-
-            try {
-
-                await cloud(
-                    type,
-                    'delete',
-                    null,
-                    b.dataset.delete
-                );
-
-
-                // 如果删除了正在编辑的记录，关闭表单
-
-                if (editingId === b.dataset.delete) {
-
-                    resetForm();
-
-                    panel.classList.remove('open');
-
-                }
-
-
-                list = await cloud(type);
-
-                render();
-
-            } catch (err) {
-
-                fail(err);
-
-            } finally {
-
-                setBusy(false);
-
-            }
+            return;
 
         }
 
-    );
+
+        // 删除记录
+
+        if (button.dataset.delete === undefined) {
+            return;
+        }
+
+        if (!confirm('确定删除这条记录吗？')) {
+            return;
+        }
+
+        setBusy(true);
+
+        try {
+
+            await cloud(
+
+                type,
+
+                'delete',
+
+                null,
+
+                button.dataset.delete
+
+            );
+
+
+            // 如果删除的是正在编辑的记录
+
+            if (editingId === button.dataset.delete) {
+
+                resetForm();
+
+                panel.classList.remove('open');
+
+            }
+
+            list = await cloud(type);
+
+            render();
+
+        } catch (err) {
+
+            fail(err);
+
+        } finally {
+
+            setBusy(false);
+
+        }
+
+    });
 
 
     // ==================== 保存记录 ====================
@@ -1242,21 +1384,17 @@ async function setupPage(type) {
         }
 
 
-        // 编辑时使用原编号；添加时生成新编号
+        // 编辑时使用原来的 ID
 
-        const id = editingId ||
-
-            (
-                crypto.randomUUID
-                    ? crypto.randomUUID()
-                    : String(Date.now())
-            );
+        const id = editingId || newMemoryId();
 
 
-        // 判断是添加还是编辑
+        // 判断当前操作
 
         const operation = editingId
+
             ? 'edit'
+
             : 'add';
 
 
@@ -1280,13 +1418,14 @@ async function setupPage(type) {
         try {
 
 
-            // ==================== 处理照片 ====================
+            // ==================== 照片处理 ====================
 
             const file = fd.get('photo');
 
             if (file && file.size) {
 
-                item.photo = await readMemoryPhoto(file);
+                item.photo =
+                    await readMemoryPhoto(file);
 
             } else if (operation === 'add') {
 
@@ -1294,11 +1433,11 @@ async function setupPage(type) {
 
             }
 
-            // 编辑时如果没有选择新照片，
-            // 不传 photo 字段，保留原来的照片。
+            // 编辑时没有选择新照片，
+            // 不传 photo，保留数据库中的原照片。
 
 
-            // 日常分类
+            // ==================== 日常分类 ====================
 
             if (type === 'daily') {
 
@@ -1309,7 +1448,7 @@ async function setupPage(type) {
             }
 
 
-            // 电影评分
+            // ==================== 电影评分 ====================
 
             if (type === 'cinema') {
 
@@ -1391,6 +1530,13 @@ async function setupFuture() {
     }
 
 
+    let editingId = null;
+
+    let busy = false;
+
+
+    // ==================== 未来车站页面 ====================
+
     document.getElementById('page-content').innerHTML =
 
         pageHeader(
@@ -1416,6 +1562,7 @@ async function setupFuture() {
             <button
                 class="btn"
                 id="add-btn"
+                type="button"
             >
                 ＋ 添加愿望
             </button>
@@ -1428,8 +1575,18 @@ async function setupFuture() {
             id="form-panel"
         >
 
+            <h3
+                id="wish-form-title"
+                style="margin:0 0 16px;font-size:16px"
+            >
+                添加愿望
+            </h3>
+
+
             <form id="wish-form">
 
+
+                <!-- 愿望名称 -->
 
                 <div class="field">
 
@@ -1437,6 +1594,7 @@ async function setupFuture() {
 
                     <input
                         name="title"
+                        maxlength="500"
                         required
                         placeholder="例如：一起去看极光"
                     >
@@ -1444,17 +1602,22 @@ async function setupFuture() {
                 </div>
 
 
+                <!-- 愿望计划 -->
+
                 <div class="field">
 
                     <label>小小计划</label>
 
                     <textarea
                         name="text"
+                        maxlength="50000"
                         placeholder="想什么时候去？想做些什么？"
                     ></textarea>
 
                 </div>
 
+
+                <!-- 保存及取消 -->
 
                 <div class="form-actions">
 
@@ -1466,7 +1629,11 @@ async function setupFuture() {
                         取消
                     </button>
 
-                    <button class="btn">
+                    <button
+                        class="btn"
+                        id="save-wish"
+                        type="submit"
+                    >
                         保存愿望 ♥
                     </button>
 
@@ -1485,56 +1652,249 @@ async function setupFuture() {
     `;
 
 
+    // ==================== 获取页面元素 ====================
+
     const panel =
         document.getElementById('form-panel');
 
+    const form =
+        document.getElementById('wish-form');
 
-    document.getElementById('add-btn').onclick = () => {
+    const addBtn =
+        document.getElementById('add-btn');
 
-        panel.classList.toggle('open');
+    const cancelBtn =
+        document.getElementById('cancel-btn');
+
+    const saveBtn =
+        document.getElementById('save-wish');
+
+    const formTitle =
+        document.getElementById('wish-form-title');
+
+    const target =
+        document.getElementById('wish-list');
+
+
+    // ==================== 重置愿望表单 ====================
+
+    function resetForm() {
+
+        editingId = null;
+
+        form.reset();
+
+        formTitle.textContent =
+            '添加愿望';
+
+        saveBtn.textContent =
+            '保存愿望 ♥';
+
+    }
+
+
+    // ==================== 防止重复操作 ====================
+
+    function setBusy(value) {
+
+        busy = value;
+
+        addBtn.disabled = value;
+
+        cancelBtn.disabled = value;
+
+        saveBtn.disabled = value;
+
+        target.querySelectorAll(
+            'button, input[type="checkbox"]'
+        ).forEach(el => {
+
+            el.disabled = value;
+
+        });
+
+    }
+
+
+    // ==================== 添加愿望 ====================
+
+    addBtn.onclick = () => {
+
+        if (busy) {
+            return;
+        }
+
+        if (
+            panel.classList.contains('open') &&
+            editingId === null
+        ) {
+
+            resetForm();
+
+            panel.classList.remove('open');
+
+            return;
+
+        }
+
+        resetForm();
+
+        panel.classList.add('open');
+
+        form.elements.namedItem('title').focus();
 
     };
 
 
-    document.getElementById('cancel-btn').onclick = () => {
+    // ==================== 取消编辑 ====================
+
+    cancelBtn.onclick = () => {
+
+        if (busy) {
+            return;
+        }
+
+        resetForm();
 
         panel.classList.remove('open');
 
     };
 
 
-    // ==================== 渲染愿望 ====================
+    // ==================== 编辑愿望 ====================
+
+    function startEdit(id) {
+
+        if (busy) {
+            return;
+        }
+
+        const record = list.find(
+
+            x => String(x.id) === id
+
+        );
+
+        if (!record) {
+            return;
+        }
+
+        resetForm();
+
+
+        // 保留愿望原来的编号
+
+        editingId = String(record.id);
+
+
+        // 自动填写愿望名称
+
+        form.elements.namedItem('title').value =
+
+            record.title || '';
+
+
+        // 自动填写小小计划
+
+        form.elements.namedItem('text').value =
+
+            record.text || '';
+
+
+        // 修改标题及按钮
+
+        formTitle.textContent =
+            '编辑愿望';
+
+        saveBtn.textContent =
+            '保存修改 ♥';
+
+
+        // 打开表单
+
+        panel.classList.add('open');
+
+        panel.scrollIntoView({
+
+            behavior: 'smooth',
+
+            block: 'start'
+
+        });
+
+        form.elements.namedItem('title').focus({
+            preventScroll: true
+        });
+
+    }
+
+
+    // ==================== 渲染愿望列表 ====================
 
     function render() {
 
-        const el =
-            document.getElementById('wish-list');
+        if (!list.length) {
+
+            target.innerHTML = empty(
+
+                '未来还有很多空白，等着你们一起填满。'
+
+            );
+
+            return;
+
+        }
+
+        target.innerHTML = list.map(x => `
+
+            <div
+                class="wish ${x.done ? 'done' : ''}"
+                style="flex-wrap:wrap"
+            >
 
 
-        el.innerHTML = list.length
+                <input
+                    type="checkbox"
+                    id="wish-${esc(x.id)}"
+                    data-check="${esc(x.id)}"
+                    ${x.done ? 'checked' : ''}
+                >
 
-            ? list.map(x => `
 
-                <div class="wish ${x.done ? 'done' : ''}">
+                <label
+                    for="wish-${esc(x.id)}"
+                    style="min-width:0;overflow-wrap:anywhere"
+                >
 
-                    <input
-                        type="checkbox"
-                        data-check="${esc(x.id)}"
-                        ${x.done ? 'checked' : ''}
+                    ${esc(x.title)}
+
+                    <small>
+                        ${esc(x.text || '')}
+                    </small>
+
+                </label>
+
+
+                <div
+                    style="
+                        display:flex;
+                        gap:6px;
+                        flex-wrap:wrap;
+                        margin-left:auto;
+                    "
+                >
+
+                    <button
+                        class="btn"
+                        type="button"
+                        data-edit="${esc(x.id)}"
                     >
-
-                    <label>
-
-                        ${esc(x.title)}
-
-                        <small>
-                            ${esc(x.text || '')}
-                        </small>
-
-                    </label>
+                        ✎ 编辑
+                    </button>
 
                     <button
                         class="btn secondary"
+                        type="button"
                         data-del="${esc(x.id)}"
                     >
                         删除
@@ -1542,123 +1902,257 @@ async function setupFuture() {
 
                 </div>
 
-            `).join('')
 
-            : empty(
-                '未来还有很多空白，等着你们一起填满。'
-            );
+            </div>
 
-
-        // 标记愿望完成状态
-
-        el.querySelectorAll('[data-check]')
-            .forEach(c => c.onchange = async () => {
-
-                try {
-
-                    await cloud(
-                        'future',
-                        'toggle',
-                        {
-                            done: c.checked
-                        },
-                        c.dataset.check
-                    );
-
-                    list = await cloud('future');
-
-                } catch (e) {
-
-                    fail(e);
-
-                }
-
-                render();
-
-            });
-
-
-        // 删除愿望
-
-        el.querySelectorAll('[data-del]')
-            .forEach(b => b.onclick = async () => {
-
-                if (!confirm('确定删除这个愿望吗？')) {
-                    return;
-                }
-
-                try {
-
-                    await cloud(
-                        'future',
-                        'delete',
-                        null,
-                        b.dataset.del
-                    );
-
-                    list = await cloud('future');
-
-                    render();
-
-                } catch (e) {
-
-                    fail(e);
-
-                }
-
-            });
+        `).join('');
 
     }
 
 
-    // ==================== 添加愿望 ====================
+    // ==================== 编辑及删除愿望 ====================
 
-    document.getElementById('wish-form').onsubmit =
-        async e => {
+    target.addEventListener('click', async e => {
 
-            e.preventDefault();
+        const button = e.target.closest('button');
 
-            const form = e.currentTarget;
+        if (!button || busy) {
+            return;
+        }
 
-            const fd = new FormData(form);
 
-            try {
+        // 编辑愿望
 
-                await cloud(
+        if (button.dataset.edit !== undefined) {
 
-                    'future',
+            startEdit(button.dataset.edit);
 
-                    'add',
+            return;
 
-                    {
-                        id: crypto.randomUUID(),
+        }
 
-                        title: fd.get('title').trim(),
 
-                        text: fd.get('text').trim(),
+        // 删除愿望
 
-                        done: false
-                    }
+        if (button.dataset.del === undefined) {
+            return;
+        }
 
-                );
+        if (!confirm('确定删除这个愿望吗？')) {
+            return;
+        }
 
-                list = await cloud('future');
+        setBusy(true);
 
-            } catch (err) {
+        try {
 
-                fail(err);
+            await cloud(
 
-                return;
+                'future',
+
+                'delete',
+
+                null,
+
+                button.dataset.del
+
+            );
+
+
+            if (editingId === button.dataset.del) {
+
+                resetForm();
+
+                panel.classList.remove('open');
 
             }
 
-            form.reset();
 
-            panel.classList.remove('open');
+            list = await cloud('future');
 
             render();
 
+        } catch (e) {
+
+            fail(e);
+
+        } finally {
+
+            setBusy(false);
+
+        }
+
+    });
+
+
+    // ==================== 完成愿望 ====================
+
+    target.addEventListener('change', async e => {
+
+        const checkbox = e.target;
+
+        if (
+            !checkbox.matches('[data-check]') ||
+            busy
+        ) {
+            return;
+        }
+
+        const checked = checkbox.checked;
+
+        const id = checkbox.dataset.check;
+
+        setBusy(true);
+
+        try {
+
+            await cloud(
+
+                'future',
+
+                'toggle',
+
+                {
+                    done: checked
+                },
+
+                id
+
+            );
+
+            const record = list.find(
+                x => String(x.id) === id
+            );
+
+            if (record) {
+                record.done = checked;
+            }
+
+            render();
+
+        } catch (e) {
+
+            checkbox.checked = !checked;
+
+            fail(e);
+
+        } finally {
+
+            setBusy(false);
+
+        }
+
+    });
+
+
+    // ==================== 保存愿望 ====================
+
+    form.onsubmit = async e => {
+
+        e.preventDefault();
+
+        if (busy) {
+            return;
+        }
+
+        const fd = new FormData(form);
+
+        const title = String(
+            fd.get('title') || ''
+        ).trim();
+
+        if (!title) {
+
+            alert('请输入愿望名称。');
+
+            return;
+
+        }
+
+
+        const id = editingId || newMemoryId();
+
+        const operation = editingId
+
+            ? 'edit'
+
+            : 'add';
+
+
+        const item = {
+
+            id,
+
+            title,
+
+            text: String(
+                fd.get('text') || ''
+            ).trim()
+
         };
+
+
+        // 新愿望默认为未完成
+
+        if (operation === 'add') {
+
+            item.done = false;
+
+        }
+
+        // 编辑时不发送 done，
+        // 后端会保留原来的完成状态。
+
+
+        setBusy(true);
+
+        try {
+
+            await cloud(
+
+                'future',
+
+                operation,
+
+                item,
+
+                operation === 'edit'
+                    ? id
+                    : undefined
+
+            );
+
+
+            resetForm();
+
+            panel.classList.remove('open');
+
+
+            try {
+
+                list = await cloud('future');
+
+                render();
+
+            } catch (refreshError) {
+
+                alert(
+                    '愿望已保存，但刷新列表失败，请重新加载页面。'
+                );
+
+            }
+
+        } catch (err) {
+
+            fail(err);
+
+        } finally {
+
+            setBusy(false);
+
+        }
+
+    };
 
 
     render();
