@@ -1,3 +1,4 @@
+
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -38,6 +39,10 @@
     $('list-status').textContent = '正在加载电影……';
     try {
       const list = await request('?type=cinema&view=summary');
+
+      // 新增：按观影日期从新到旧排序
+      list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
       $('movie-count').textContent = list.length + ' 部';
       $('list-status').textContent = list.length ? '' : '🍿 还没有观影记录，添加第一部电影吧。';
       $('movie-list').innerHTML = list.map(m => {
