@@ -736,8 +736,6 @@ async function setupPage(type) {
 
         <div class="memory-month-layout">
             <nav id="month-jump" class="memory-month-nav" aria-label="月份快捷导航">
-                <h3>月份</h3>
-                <p id="month-nav-year"></p>
                 <div class="memory-month-buttons"></div>
             </nav>
             <div id="entries"></div>
@@ -860,7 +858,6 @@ async function setupPage(type) {
 
     // ==================== 右侧月份快捷导航 ====================
     const monthButtons = monthJump.querySelector('.memory-month-buttons');
-    const monthNavYear = document.getElementById('month-nav-year');
 
     function syncMonthDisabled() {
         monthButtons.querySelectorAll('button').forEach(button => {
@@ -869,33 +866,45 @@ async function setupPage(type) {
     }
 
     function updateMonthOptions(records) {
-        // records 已按日期从新到旧排列；
-        // 全部年份时，每个月跳转到最近一年有记录的位置。
-        const months = new Map();
-        for (const record of records) {
-            const value = String(record.date || '').slice(0, 7);
-            if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) continue;
-            const month = Number(value.slice(5, 7));
-            if (!months.has(month)) months.set(month, value);
+        // 只显示有回忆的月份，按日期从新到旧分组。
+        const previous = monthButtons.querySelector('[aria-current="true"]')
+            ?.dataset.targetMonth;
+        const months = [...new Set(records.map(record =>
+            String(record.date || '').slice(0, 7)
+        ).filter(value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value)))]
+            .sort((a, b) => b.localeCompare(a));
+        const byYear = new Map();
+        for (const value of months) {
+            const year = value.slice(0, 4);
+            if (!byYear.has(year)) byYear.set(year, []);
+            byYear.get(year).push(value);
         }
-
-        monthNavYear.textContent = selectedYear === 'all'
-            ? '最近记录' : selectedYear + ' 年';
-
-        monthButtons.replaceChildren(...Array.from({length: 12}, (_, index) => {
-            const month = index + 1;
-            const destination = months.get(month);
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.textContent = month + ' 月';
-            button.dataset.targetMonth = destination || '';
-            button.disabled = busy || !destination;
-            button.title = destination
-                ? '跳转至 ' + destination.slice(0, 4) + ' 年 ' + month + ' 月'
-                : month + ' 月暂无记录';
-            button.setAttribute('aria-label', button.title);
-            return button;
-        }));
+        const active = months.includes(previous) ? previous : months[0];
+        const groups = [...byYear].map(([year, values]) => {
+            const group = document.createElement('div');
+            group.className = 'memory-month-group';
+            const label = document.createElement('div');
+            label.className = 'memory-month-year';
+            label.textContent = year;
+            const items = document.createElement('div');
+            items.className = 'memory-month-items';
+            for (const value of values) {
+                const month = Number(value.slice(5));
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = month + ' 月';
+                button.dataset.targetMonth = value;
+                button.disabled = busy;
+                button.title = '跳转至 ' + year + ' 年 ' + month + ' 月';
+                button.setAttribute('aria-label', button.title);
+                if (active === value) button.setAttribute('aria-current', 'true');
+                items.appendChild(button);
+            }
+            group.append(label, items);
+            return group;
+        });
+        monthJump.hidden = groups.length === 0;
+        monthButtons.replaceChildren(...groups);
     }
 
     monthButtons.addEventListener('click', e => {
@@ -916,7 +925,7 @@ async function setupPage(type) {
         const topbar = document.querySelector('.topbar');
         let offset = (topbar?.getBoundingClientRect().height || 0) + 16;
 
-        // 手机端为顶部两行快捷栏，需要预留它的高度。
+        // 手机端为顶部快捷栏，需要预留它的高度。
         if (window.matchMedia('(max-width: 700px)').matches) {
             offset += monthJump.getBoundingClientRect().height + 8;
         }
