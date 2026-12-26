@@ -94,3 +94,505 @@
     transform: translateY(2px);
     box-shadow: 0 1px 0 #587548;
 }
+
+/* ==================== 年份筛选工具栏 ==================== */
+
+.memory-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.year-filter {
+    min-width: 110px;
+    padding: 10px 12px;
+
+    background: #fffaf0;
+    color: #6e5d47;
+
+    border: 1px solid #d8c8a6;
+    border-radius: 9px;
+
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+
+    outline-color: #789b62;
+    cursor: pointer;
+}
+
+.year-filter:hover {
+    border-color: #789b62;
+    background: #f3f2e2;
+}
+
+
+/* ==================== 照片上传标题 ==================== */
+
+.memory-photo-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+#photo-count {
+    font-size: 12px;
+    color: #9b8a72;
+    font-weight: 600;
+}
+
+#photo-input[hidden] {
+    display: none !important;
+}
+
+
+/* ==================== 上传照片预览布局 ==================== */
+
+.memory-photo-preview {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 8px 0;
+}
+
+.memory-photo-preview:empty {
+    display: none;
+}
+
+
+/* ==================== 单张照片预览 ==================== */
+
+.memory-preview-item {
+    position: relative;
+    min-width: 0;
+    aspect-ratio: 4 / 3;
+
+    overflow: hidden;
+
+    background: #eee7d5;
+    border: 1px solid #dfd5ba;
+    border-radius: 10px;
+}
+
+.memory-preview-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    padding: 0;
+    border: none;
+    background: transparent;
+
+    cursor: zoom-in;
+}
+
+.memory-preview-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+
+/* ==================== 移除照片按钮 ==================== */
+
+.memory-remove-photo {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+
+    display: grid;
+    place-items: center;
+
+    width: 25px;
+    height: 25px;
+    padding: 0;
+
+    background: #413b2cdd;
+    color: #ffffff;
+
+    border: none;
+    border-radius: 50%;
+
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.memory-remove-photo:hover {
+    background: #b86c60;
+}
+
+
+/* ==================== 封面标签 ==================== */
+
+.memory-cover-label {
+    position: absolute;
+    left: 7px;
+    bottom: 7px;
+
+    padding: 5px 8px;
+
+    background: #fff9e9;
+    color: #526b41;
+
+    border: none;
+    border-radius: 5px;
+
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+button.memory-cover-label {
+    cursor: pointer;
+}
+
+button.memory-cover-label:hover {
+    background: #dce9ce;
+}
+
+
+/* ==================== 选择照片按钮 ==================== */
+
+.memory-upload-btn {
+    display: block;
+    width: 100%;
+
+    padding: 17px;
+    margin-top: 5px;
+
+    background: #edf0df;
+    color: #526b41;
+
+    border: 2px dashed #a5b393;
+    border-radius: 10px;
+
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s,
+        border-color 0.2s;
+}
+
+.memory-upload-btn:hover {
+    background: #e0e8cf;
+    border-color: #789b62;
+}
+
+.memory-upload-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* ==================== 上传状态提示 ==================== */
+
+#photo-status {
+    margin: 5px 0 0;
+    color: #a06042;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+#photo-status:empty {
+    display: none;
+}
+
+
+/* ==================== 记录卡片封面 ==================== */
+
+.memory-record-cover {
+    position: relative;
+    display: block;
+
+    width: 100%;
+    height: 165px;
+
+    padding: 0;
+    overflow: hidden;
+
+    background: #e9dfc9;
+    border: none;
+
+    cursor: zoom-in;
+}
+
+.memory-card .memory-record-cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+    object-position: center;
+
+    transition: transform 0.2s;
+}
+
+.memory-record-cover:hover img {
+    transform: scale(1.04);
+}
+
+
+/* ==================== 没有照片时的占位图 ==================== */
+
+.memory-cover-placeholder {
+    display: grid;
+    place-items: center;
+
+    width: 100%;
+    height: 165px;
+
+    background: linear-gradient(
+        135deg,
+        #e5edda,
+        #f4dfc1
+    );
+
+    font-size: 44px;
+}
+
+
+/* ==================== 记录附加照片 ==================== */
+
+.memory-record-photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    margin-top: 12px;
+}
+
+.memory-record-photo {
+    display: block;
+
+    width: 54px;
+    height: 54px;
+
+    border: 1px solid #dfd5ba;
+    border-radius: 7px;
+
+    padding: 0;
+    overflow: hidden;
+
+    background: #eee7d5;
+    cursor: zoom-in;
+}
+
+.memory-card .memory-record-photo img,
+.timeline-item .memory-record-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    margin: 0;
+    object-fit: cover;
+    border-radius: 0;
+
+    transition: transform 0.2s;
+}
+
+.memory-record-photo:hover img {
+    transform: scale(1.08);
+}
+
+
+/* ==================== 历史时间线照片 ==================== */
+
+.timeline-item .memory-record-photo {
+    width: 140px;
+    height: 110px;
+    border-radius: 9px;
+}
+
+.timeline-item .memory-record-photos {
+    gap: 10px;
+    margin-top: 15px;
+}
+
+
+/* ==================== 编辑及删除按钮 ==================== */
+
+.memory-record-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+
+    flex-wrap: wrap;
+    gap: 8px;
+
+    margin-top: 12px;
+}
+
+.memory-record-actions .btn {
+    font-family: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.memory-record-actions .btn:disabled,
+.form-actions .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* ==================== 日常与宝箱卡片高度统一 ==================== */
+
+.cards {
+    align-items: stretch;
+}
+
+.memory-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.memory-card .card-body {
+    flex: 1;
+
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.memory-card h3,
+.memory-card p {
+    overflow-wrap: anywhere;
+}
+
+.memory-card .tag {
+    align-self: flex-start;
+}
+
+.memory-card .memory-record-actions {
+    margin-top: auto;
+    padding-top: 12px;
+}
+
+
+/* ==================== 图片放大预览窗口 ==================== */
+
+.memory-image-dialog {
+    position: fixed;
+
+    max-width: 94vw;
+    max-height: 92vh;
+
+    padding: 12px;
+
+    background: #342f29;
+
+    border: 0;
+    border-radius: 12px;
+
+    overflow: auto;
+
+    box-shadow: 0 15px 50px #0005;
+}
+
+.memory-image-dialog::backdrop {
+    background: #342b20bb;
+}
+
+.memory-image-dialog img {
+    display: block;
+
+    max-width: 86vw;
+    max-height: 80vh;
+
+    object-fit: contain;
+
+    border-radius: 5px;
+}
+
+.memory-image-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+
+    display: grid;
+    place-items: center;
+
+    width: 32px;
+    height: 32px;
+
+    background: #fff9ec;
+    color: #51463a;
+
+    border: none;
+    border-radius: 50%;
+
+    font-size: 24px;
+    cursor: pointer;
+}
+
+
+/* ==================== 未来车站按钮 ==================== */
+
+.wish .memory-record-actions {
+    margin-top: 0;
+    margin-left: auto;
+}
+
+
+/* ==================== 手机端适配 ==================== */
+
+@media (max-width: 600px) {
+
+    .memory-toolbar-actions {
+        gap: 6px;
+    }
+
+    .year-filter {
+        min-width: 90px;
+        padding: 8px;
+        font-size: 11px;
+    }
+
+    .toolbar-row {
+        flex-wrap: wrap;
+    }
+
+    .memory-photo-preview {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+    }
+
+    .memory-remove-photo {
+        width: 22px;
+        height: 22px;
+        top: 4px;
+        right: 4px;
+    }
+
+    .memory-cover-label {
+        font-size: 10px;
+        padding: 4px 5px;
+        left: 4px;
+        bottom: 4px;
+    }
+
+    .timeline-item .memory-record-photo {
+        width: 90px;
+        height: 78px;
+    }
+
+    .memory-record-photo {
+        width: 48px;
+        height: 48px;
+    }
+
+    .memory-record-cover,
+    .memory-cover-placeholder {
+        height: 190px;
+    }
+
+}
