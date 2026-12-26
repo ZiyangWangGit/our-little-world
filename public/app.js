@@ -1076,8 +1076,8 @@ async function setupPage(type) {
 
                         .sort(
                             (a, b) =>
-                                (a.date || '').localeCompare(
-                                    b.date || ''
+                                (b.date || '').localeCompare(
+                                    a.date || ''
                                 )
                         )
 
