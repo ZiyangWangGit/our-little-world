@@ -1,0 +1,106 @@
+/* 独立月份导航：只影响使用 setupPage 的回忆页面 */
+.memory-month-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 88px;
+    grid-template-areas: "entries months";
+    align-items: start;
+    gap: 16px;
+}
+.memory-month-layout #entries {
+    grid-area: entries;
+    min-width: 0;
+}
+.memory-month-nav {
+    grid-area: months;
+    position: sticky;
+    top: 92px;
+    align-self: start;
+    z-index: 3;
+    padding: 10px 8px;
+    max-height: calc(100vh - 106px);
+    max-height: calc(100dvh - 106px);
+    overflow-y: auto;
+    background: #fffaf0;
+    border: 1px solid #e0d2b4;
+    border-radius: 12px;
+    box-shadow: 0 3px 0 #e0d2b4;
+    text-align: center;
+}
+.memory-month-nav h3 {
+    margin: 0;
+    color: #637e50;
+    font-size: 13px;
+    font-weight: 900;
+}
+.memory-month-nav p {
+    margin: 3px 0 8px;
+    color: #92816b;
+    font-size: 10px;
+}
+.memory-month-buttons {
+    display: grid;
+    gap: 4px;
+}
+.memory-month-buttons button {
+    box-sizing: border-box;
+    padding: 5px 2px;
+    min-height: 29px;
+    border: 1px solid #e1d3b7;
+    border-radius: 6px;
+    background: #f6ecd2;
+    color: #68563c;
+    font: 600 12px/1.3 "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+}
+.memory-month-buttons button:not(:disabled):hover,
+.memory-month-buttons button[aria-current="true"] {
+    color: white;
+    background: #789b62;
+    border-color: #789b62;
+}
+.memory-month-buttons button:focus-visible {
+    outline: 2px solid #789b62;
+    outline-offset: 2px;
+}
+.memory-month-buttons button:disabled {
+    background: #f8f4e9;
+    color: #b5aa96;
+    border-color: #ebe5d6;
+    cursor: default;
+}
+/* 宽屏使用页面右侧留白，维持原卡片宽度。 */
+@media (min-width: 1240px) {
+    .memory-month-layout {
+        margin-right: -104px;
+    }
+}
+/* 手机不遮挡照片及卡片，改成两行吸顶月份导航。 */
+@media (max-width: 700px) {
+    .memory-month-layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "months" "entries";
+        gap: 12px;
+    }
+    .memory-month-nav {
+        top: 76px;
+        padding: 6px 8px 8px;
+        max-height: none;
+        overflow: visible;
+    }
+    .memory-month-nav h3,
+    .memory-month-nav p {
+        display: inline-block;
+        margin: 0 4px 6px;
+    }
+    .memory-month-buttons {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .memory-month-buttons button {
+        min-height: 31px;
+        padding: 4px 0;
+    }
+}
+@media (max-width: 480px) {
+    .memory-month-nav { top: 66px; }
+}
