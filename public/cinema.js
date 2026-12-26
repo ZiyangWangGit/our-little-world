@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const form = $('movie-form'), dialog = $('movie-dialog'), imageDialog = $('image-dialog');
+  const form = $('movie-form'), dialog = $('movie-dialog');
   const endpoint = '/api/memories';
   let editing = null, rating = 5, photos = [], photosChanged = false, busy = false;
   const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -27,14 +27,6 @@
     return result;
   }
   const imageUrl = (id, i) => endpoint + '?type=cinema&id=' + encodeURIComponent(id) + '&image=' + i;
-  function openImage(src) {
-    $('large-image').src = src;
-    if (!imageDialog.open) imageDialog.showModal();
-  }
-  $('close-image').onclick = () => imageDialog.close();
-  imageDialog.addEventListener('click', e => { if(e.target === imageDialog) imageDialog.close(); });
-  imageDialog.addEventListener('close', () => $('large-image').removeAttribute('src'));
-
   async function load() {
     $('list-status').textContent = '正在加载电影……';
     try {
@@ -63,7 +55,12 @@
   $('movie-list').addEventListener('click', async e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.image) return openImage(b.dataset.image);
+    if (b.dataset.image) {
+      const article = b.closest('article');
+      const group = [...article.querySelectorAll('[data-image]')];
+      return MemoryGallery.open(group.map(photo => photo.dataset.image),
+        group.indexOf(b), article.querySelector('h3')?.textContent.trim());
+    }
     if (b.dataset.edit) {
       b.closest('details').open = false;
       if (busy) return;
@@ -95,24 +92,19 @@
     const b = e.target.closest('[data-star]');
     if (b) {rating = Number(b.dataset.star); paintStars();}
   };
-  function paintPhotos() {
+  function updatePhotoCount() {
     $('photo-count').textContent = photos.length + ' / 6';
-    $('photo-preview').innerHTML = photos.map((src,i) => `<div class="preview-item">
-      <button type="button" class="preview-photo" data-preview="${i}" aria-label="预览照片"><img src="${esc(src)}" alt="照片 ${i+1}"></button>
-      <button type="button" class="remove-photo" data-remove="${i}" aria-label="移除照片">×</button>
-      ${i===0 ? '<span class="cover-label">封面</span>' : `<button type="button" class="cover-label" data-cover="${i}">设为封面</button>`}
-    </div>`).join('');
     $('choose-photos').disabled = busy || photos.length >= 6;
   }
-  $('photo-preview').onclick = e => {
-    const b = e.target.closest('button');
-    if(!b || busy) return;
-    if(b.dataset.preview !== undefined) return openImage(photos[Number(b.dataset.preview)]);
-    if(b.dataset.remove !== undefined) photos.splice(Number(b.dataset.remove),1);
-    else if(b.dataset.cover !== undefined) photos.unshift(...photos.splice(Number(b.dataset.cover),1));
-    else return;
-    photosChanged = true; paintPhotos();
-  };
+  let photoSorter;
+  function paintPhotos() {
+    photoSorter?.destroy();
+    photoSorter = MemoryGallery.mountSorter($('photo-preview'), {
+      photos, disabled: busy,
+      onChange(next) { photos = next; photosChanged = true; updatePhotoCount(); }
+    });
+    updatePhotoCount();
+  }
   function showForm(movie) {
     form.reset();
     editing = movie?.id || null;

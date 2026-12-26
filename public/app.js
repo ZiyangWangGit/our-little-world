@@ -437,63 +437,6 @@ async function compressMemoryPhoto(file) {
 }
 
 
-// ==================== 图片放大预览 ====================
-
-function openMemoryImage(src) {
-
-    let dialog =
-        document.getElementById('memory-image-dialog');
-
-    if (!dialog) {
-
-        dialog = document.createElement('dialog');
-
-        dialog.id = 'memory-image-dialog';
-
-        dialog.className = 'memory-image-dialog';
-
-        dialog.innerHTML = `
-            <button
-                type="button"
-                class="memory-image-close"
-                aria-label="关闭图片"
-            >
-                ×
-            </button>
-
-            <img
-                id="memory-large-image"
-                alt="照片预览"
-                style="max-width:85vw;max-height:80vh;object-fit:contain"
-            >
-        `;
-
-        document.body.appendChild(dialog);
-
-        dialog.querySelector('button').onclick = () => {
-            dialog.close();
-        };
-
-        dialog.addEventListener('click', e => {
-            if (e.target === dialog) {
-                dialog.close();
-            }
-        });
-
-        dialog.addEventListener('close', () => {
-            dialog.querySelector('img').removeAttribute('src');
-        });
-    }
-
-    dialog.querySelector('img').src = src;
-
-    if (!dialog.open) {
-        dialog.showModal();
-    }
-
-}
-
-
 // ==================== 页面配置 ====================
 
 async function setupPage(type) {
@@ -729,7 +672,7 @@ async function setupPage(type) {
                         </span>
 
                         <div
-                            class="memory-photo-preview"
+                            class="memory-gallery-preview"
                             id="photo-preview"
                         ></div>
 
@@ -898,83 +841,26 @@ async function setupPage(type) {
     }
 
 
-    // ==================== 照片预览 ====================
-
-    function renderPhotoPreview() {
-
-        document.getElementById(
-            'photo-count'
-        ).textContent =
-
+    // ==================== 共用照片排序组件 ====================
+    function updatePhotoCount() {
+        document.getElementById('photo-count').textContent =
             photos.length + ' / ' + MAX_PHOTOS;
+        choosePhotos.disabled = busy || photos.length >= MAX_PHOTOS;
+    }
 
-
-        photoPreview.innerHTML = photos.map(
-
-            (photo, index) => `
-
-                <div class="memory-preview-item">
-
-                    <button
-                        class="memory-preview-image"
-                        type="button"
-                        data-preview="${index}"
-                        aria-label="查看照片 ${index + 1}"
-                    >
-
-                        <img
-                            src="${esc(photo)}"
-                            alt="照片 ${index + 1}"
-                        >
-
-                    </button>
-
-                    <button
-                        class="memory-remove-photo"
-                        type="button"
-                        data-remove="${index}"
-                        aria-label="移除照片"
-                    >
-                        ×
-                    </button>
-
-                    ${index === 0
-
-                        ? `
-                            <span class="memory-cover-label">
-                                封面
-                            </span>
-                        `
-
-                        : `
-                            <button
-                                class="memory-cover-label"
-                                type="button"
-                                data-cover="${index}"
-                            >
-                                设为封面
-                            </button>
-                        `
-
-                    }
-
-                </div>
-
-            `
-
-        ).join('');
-
-
-        choosePhotos.disabled =
-
-            busy || photos.length >= MAX_PHOTOS;
-
-
-        photoPreview.querySelectorAll('button')
-            .forEach(button => {
-                button.disabled = busy;
-            });
-
+    let photoSorter;
+    function renderPhotoPreview() {
+        photoSorter?.destroy();
+        photoSorter = MemoryGallery.mountSorter(photoPreview, {
+            photos,
+            disabled: busy,
+            onChange(next) {
+                photos = next;
+                photosChanged = true;
+                updatePhotoCount();
+            }
+        });
+        updatePhotoCount();
     }
 
 
@@ -1068,63 +954,6 @@ async function setupPage(type) {
         }
 
     };
-
-
-    // ==================== 照片操作 ====================
-
-    photoPreview.addEventListener('click', e => {
-
-        const button = e.target.closest('button');
-
-        if (!button || busy) {
-            return;
-        }
-
-
-        // 放大预览
-
-        if (button.dataset.preview !== undefined) {
-
-            openMemoryImage(
-                photos[Number(button.dataset.preview)]
-            );
-
-            return;
-        }
-
-
-        // 移除照片
-
-        if (button.dataset.remove !== undefined) {
-
-            photos.splice(
-                Number(button.dataset.remove),
-                1
-            );
-
-            photosChanged = true;
-
-        }
-
-
-        // 设置封面
-
-        else if (button.dataset.cover !== undefined) {
-
-            const index =
-                Number(button.dataset.cover);
-
-            photos.unshift(
-                ...photos.splice(index, 1)
-            );
-
-            photosChanged = true;
-
-        }
-
-        renderPhotoPreview();
-
-    });
 
 
     // ==================== 防止重复操作 ====================
@@ -1629,8 +1458,12 @@ async function setupPage(type) {
 
         if (button.dataset.image !== undefined) {
 
-            openMemoryImage(
-                button.dataset.image
+            const article = button.closest('article');
+            const group = [...article.querySelectorAll('[data-image]')];
+            MemoryGallery.open(
+                group.map(photo => photo.dataset.image),
+                group.indexOf(button),
+                article.querySelector('h3')?.textContent.trim()
             );
 
             return;

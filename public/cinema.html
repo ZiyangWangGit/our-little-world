@@ -6,6 +6,8 @@
   <title>影视小屋</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="cinema.css">
+  <link rel="stylesheet" href="gallery.css">
+  <script src="gallery.js" defer></script>
   <script src="cinema.js" defer></script>
 </head>
 <body class="cinema-page">
@@ -56,8 +58,8 @@
       </fieldset>
       <label>观影感想 <textarea name="text" maxlength="50000" rows="4" placeholder="喜欢的片段、看完后的感受……"></textarea></label>
       <div class="photo-heading"><strong>影视照片</strong><span id="photo-count">0 / 6</span></div>
-      <p class="photo-hint">第一张照片将作为封面，可点击照片预览，也可调整封面。</p>
-      <div id="photo-preview" class="photo-grid"></div>
+      <p class="photo-hint">第一张照片将作为封面，可点击照片预览。</p>
+      <div id="photo-preview" class="memory-gallery-preview"></div>
       <input type="file" id="photo-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
       <button type="button" class="upload-btn" id="choose-photos">＋ 选择照片</button>
       <p id="form-status" role="status"></p>
@@ -66,10 +68,6 @@
         <button class="cinema-btn" id="save-movie" type="submit">保存影视 ♥</button>
       </div>
     </form>
-  </dialog>
-  <dialog id="image-dialog" class="image-dialog">
-    <button type="button" id="close-image" class="cinema-close" aria-label="关闭预览">×</button>
-    <img id="large-image" alt="影视照片">
   </dialog>
 </body>
 </html>
