@@ -440,6 +440,13 @@ async function compressMemoryPhoto(file) {
 // ==================== 页面配置 ====================
 
 async function setupPage(type) {
+    if (!document.getElementById('memory-month-css')) {
+        const stylesheet = document.createElement('link');
+        stylesheet.id = 'memory-month-css';
+        stylesheet.rel = 'stylesheet';
+        stylesheet.href = '/month-nav.css';
+        document.head.appendChild(stylesheet);
+    }
 
     const config = {
 
@@ -543,15 +550,6 @@ async function setupPage(type) {
                     aria-label="选择年份"
                 >
                     <option value="all">全部年份</option>
-                </select>
-
-                <select
-                    id="month-jump"
-                    class="year-filter"
-                    aria-label="跳转到月份"
-                    disabled
-                >
-                    <option value="">跳至月份</option>
                 </select>
 
                 <button
@@ -736,7 +734,14 @@ async function setupPage(type) {
 
         </section>
 
-        <div id="entries"></div>
+        <div class="memory-month-layout">
+            <nav id="month-jump" class="memory-month-nav" aria-label="月份快捷导航">
+                <h3>月份</h3>
+                <p id="month-nav-year"></p>
+                <div class="memory-month-buttons"></div>
+            </nav>
+            <div id="entries"></div>
+        </div>
 
     `;
 
@@ -853,48 +858,73 @@ async function setupPage(type) {
     }
 
 
-    // ==================== 月份快捷跳转 ====================
-    // 只列出当前年份筛选下实际有记录的月份，不改变列表筛选。
-    function updateMonthOptions(records) {
-        const months = [...new Set(records.map(record =>
-            String(record.date || '').slice(0, 7)
-        ).filter(month => /^\d{4}-(0[1-9]|1[0-2])$/.test(month)))]
-            .sort((a, b) => b.localeCompare(a));
+    // ==================== 右侧月份快捷导航 ====================
+    const monthButtons = monthJump.querySelector('.memory-month-buttons');
+    const monthNavYear = document.getElementById('month-nav-year');
 
-        monthJump.replaceChildren(
-            new Option(months.length ? '跳至月份' : '暂无月份', ''),
-            ...months.map(month => {
-                const [year, number] = month.split('-');
-                const label = selectedYear === 'all'
-                    ? year + ' 年 ' + Number(number) + ' 月'
-                    : Number(number) + ' 月';
-                return new Option(label, month);
-            })
-        );
-
-        monthJump.disabled = busy || months.length === 0;
+    function syncMonthDisabled() {
+        monthButtons.querySelectorAll('button').forEach(button => {
+            button.disabled = busy || !button.dataset.targetMonth;
+        });
     }
 
-    monthJump.onchange = () => {
-        const month = monthJump.value;
-        // 恢复占位文字，方便重复跳转同一个月。
-        monthJump.value = '';
-        if (!month || busy) return;
+    function updateMonthOptions(records) {
+        // records 已按日期从新到旧排列；
+        // 全部年份时，每个月跳转到最近一年有记录的位置。
+        const months = new Map();
+        for (const record of records) {
+            const value = String(record.date || '').slice(0, 7);
+            if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) continue;
+            const month = Number(value.slice(5, 7));
+            if (!months.has(month)) months.set(month, value);
+        }
+
+        monthNavYear.textContent = selectedYear === 'all'
+            ? '最近记录' : selectedYear + ' 年';
+
+        monthButtons.replaceChildren(...Array.from({length: 12}, (_, index) => {
+            const month = index + 1;
+            const destination = months.get(month);
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = month + ' 月';
+            button.dataset.targetMonth = destination || '';
+            button.disabled = busy || !destination;
+            button.title = destination
+                ? '跳转至 ' + destination.slice(0, 4) + ' 年 ' + month + ' 月'
+                : month + ' 月暂无记录';
+            button.setAttribute('aria-label', button.title);
+            return button;
+        }));
+    }
+
+    monthButtons.addEventListener('click', e => {
+        const button = e.target.closest('button');
+        if (!button || busy || button.disabled) return;
+        const month = button.dataset.targetMonth;
+        if (!month) return;
 
         const record = [...target.querySelectorAll('[data-memory-month]')]
             .find(article => article.dataset.memoryMonth === month);
-
         if (!record) return;
 
-        // 顶部导航栏为 sticky，避免跳转后遮住日期。
-        const topbar = document.querySelector('.topbar');
-        const headerHeight = topbar?.getBoundingClientRect().height || 0;
-        record.style.scrollMarginTop = (headerHeight + 16) + 'px';
+        monthButtons.querySelectorAll('button').forEach(item => {
+            item.removeAttribute('aria-current');
+        });
+        button.setAttribute('aria-current', 'true');
 
+        const topbar = document.querySelector('.topbar');
+        let offset = (topbar?.getBoundingClientRect().height || 0) + 16;
+
+        // 手机端为顶部两行快捷栏，需要预留它的高度。
+        if (window.matchMedia('(max-width: 700px)').matches) {
+            offset += monthJump.getBoundingClientRect().height + 8;
+        }
+
+        record.style.scrollMarginTop = offset + 'px';
         const reducedMotion = window.matchMedia(
             '(prefers-reduced-motion: reduce)'
         ).matches;
-
         record.scrollIntoView({
             behavior: reducedMotion ? 'auto' : 'smooth',
             block: 'start'
@@ -906,7 +936,7 @@ async function setupPage(type) {
                 { outline: '3px solid transparent', outlineOffset: '3px' }
             ], { duration: 1800, easing: 'ease-out' });
         }
-    };
+    });
 
 
     // ==================== 共用照片排序组件 ====================
@@ -1034,7 +1064,7 @@ async function setupPage(type) {
         cancelBtn.disabled = value;
         saveBtn.disabled = value;
         yearFilter.disabled = value;
-        monthJump.disabled = value || monthJump.options.length <= 1;
+        syncMonthDisabled();
 
         target.querySelectorAll(
             '[data-edit], [data-delete]'
