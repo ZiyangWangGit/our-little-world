@@ -545,6 +545,15 @@ async function setupPage(type) {
                     <option value="all">全部年份</option>
                 </select>
 
+                <select
+                    id="month-jump"
+                    class="year-filter"
+                    aria-label="跳转到月份"
+                    disabled
+                >
+                    <option value="">跳至月份</option>
+                </select>
+
                 <button
                     class="btn"
                     id="add-btn"
@@ -758,6 +767,9 @@ async function setupPage(type) {
     const yearFilter =
         document.getElementById('year-filter');
 
+    const monthJump =
+        document.getElementById('month-jump');
+
     const photoPreview =
         document.getElementById('photo-preview');
 
@@ -839,6 +851,62 @@ async function setupPage(type) {
             );
 
     }
+
+
+    // ==================== 月份快捷跳转 ====================
+    // 只列出当前年份筛选下实际有记录的月份，不改变列表筛选。
+    function updateMonthOptions(records) {
+        const months = [...new Set(records.map(record =>
+            String(record.date || '').slice(0, 7)
+        ).filter(month => /^\d{4}-(0[1-9]|1[0-2])$/.test(month)))]
+            .sort((a, b) => b.localeCompare(a));
+
+        monthJump.replaceChildren(
+            new Option(months.length ? '跳至月份' : '暂无月份', ''),
+            ...months.map(month => {
+                const [year, number] = month.split('-');
+                const label = selectedYear === 'all'
+                    ? year + ' 年 ' + Number(number) + ' 月'
+                    : Number(number) + ' 月';
+                return new Option(label, month);
+            })
+        );
+
+        monthJump.disabled = busy || months.length === 0;
+    }
+
+    monthJump.onchange = () => {
+        const month = monthJump.value;
+        // 恢复占位文字，方便重复跳转同一个月。
+        monthJump.value = '';
+        if (!month || busy) return;
+
+        const record = [...target.querySelectorAll('[data-memory-month]')]
+            .find(article => article.dataset.memoryMonth === month);
+
+        if (!record) return;
+
+        // 顶部导航栏为 sticky，避免跳转后遮住日期。
+        const topbar = document.querySelector('.topbar');
+        const headerHeight = topbar?.getBoundingClientRect().height || 0;
+        record.style.scrollMarginTop = (headerHeight + 16) + 'px';
+
+        const reducedMotion = window.matchMedia(
+            '(prefers-reduced-motion: reduce)'
+        ).matches;
+
+        record.scrollIntoView({
+            behavior: reducedMotion ? 'auto' : 'smooth',
+            block: 'start'
+        });
+
+        if (!reducedMotion && typeof record.animate === 'function') {
+            record.animate([
+                { outline: '3px solid #789b62', outlineOffset: '3px' },
+                { outline: '3px solid transparent', outlineOffset: '3px' }
+            ], { duration: 1800, easing: 'ease-out' });
+        }
+    };
 
 
     // ==================== 共用照片排序组件 ====================
@@ -966,6 +1034,7 @@ async function setupPage(type) {
         cancelBtn.disabled = value;
         saveBtn.disabled = value;
         yearFilter.disabled = value;
+        monthJump.disabled = value || monthJump.options.length <= 1;
 
         target.querySelectorAll(
             '[data-edit], [data-delete]'
@@ -1299,6 +1368,7 @@ async function setupPage(type) {
     function render() {
 
         const records = filteredRecords();
+        updateMonthOptions(records);
 
         document.getElementById(
             'entry-count'
@@ -1334,7 +1404,7 @@ async function setupPage(type) {
 
                     ${records.map(record => `
 
-                        <article class="timeline-item">
+                        <article class="timeline-item" data-memory-month="${esc(String(record.date || '').slice(0, 7))}">
 
                             <time>
                                 ${esc(record.date || '')}
@@ -1385,7 +1455,7 @@ async function setupPage(type) {
 
                         return `
 
-                            <article class="memory-card">
+                            <article class="memory-card" data-memory-month="${esc(String(record.date || '').slice(0, 7))}">
 
                                 ${recordCover(record)}
 
